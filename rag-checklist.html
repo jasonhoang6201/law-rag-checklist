@@ -1,0 +1,2912 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Checklist RAG luật lao động</title>
+    <meta
+      name="claude:search"
+      content="Trang checklist tiến độ cho đồ án RAG luật lao động, chia tab Note, Data, RAG, Search và Eval. Người dùng đánh dấu từng mục và ghi chú; tiến độ lưu trong trình duyệt. Tab Search giải thích full-text, BM25, vector, hybrid, RRF và semantic ranker bằng sơ đồ. Có sơ đồ kiến trúc multi-agent kiểu draw.io, rê chuột xem mô tả, bấm xem chi tiết và copy XML sang draw.io."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --ink: #15171b;
+        --mut: #5f6672;
+        --line: #e5e7eb;
+        --acc: #d63f7e;
+        --soft: #fdf0f5;
+        --card: #fafafa;
+        --blue: #dbeafe;
+        --blue-s: #2563eb;
+        --yel: #fef3c7;
+        --yel-s: #d99a00;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.55 Inter,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      .wrap {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 0 16px;
+      }
+      button,
+      input,
+      textarea {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      :focus-visible {
+        outline: 2px solid var(--acc);
+        outline-offset: 2px;
+      }
+      code {
+        font:
+          13px/1.5 ui-monospace,
+          Menlo,
+          Consolas,
+          monospace;
+        background: var(--soft);
+        padding: 1px 5px;
+        border-radius: 4px;
+        overflow-wrap: anywhere;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <style>
+      .top {
+        padding: 32px 0 8px;
+      }
+      .top h1 {
+        font-size: clamp(26px, 4vw, 36px);
+        line-height: 1.1;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+      }
+      .top p {
+        margin: 0;
+        color: var(--mut);
+        font-size: 15px;
+      }
+      .bar {
+        height: 6px;
+        background: var(--line);
+        border-radius: 99px;
+        overflow: hidden;
+        margin: 16px 0 6px;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--acc);
+        width: 0;
+        transition: width 0.3s;
+      }
+      .meta {
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--mut);
+      }
+      nav {
+        position: sticky;
+        top: 0;
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+        z-index: 5;
+      }
+      nav .wrap {
+        display: flex;
+        gap: 4px;
+        overflow-x: auto;
+      }
+      nav a {
+        flex: none;
+        padding: 12px 14px;
+        text-decoration: none;
+        color: var(--mut);
+        font-weight: 500;
+        border-bottom: 2px solid transparent;
+        font-size: 15px;
+      }
+      nav a small {
+        font-weight: 400;
+        margin-left: 6px;
+        font-size: 12px;
+      }
+      nav a[aria-current] {
+        color: var(--ink);
+        border-color: var(--acc);
+      }
+      .tools {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center;
+        padding: 14px 0 4px;
+        font-size: 14px;
+      }
+      .tools label {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        color: var(--mut);
+        margin-right: auto;
+        min-height: 36px;
+      }
+      .btn {
+        border: 1px solid var(--line);
+        background: var(--bg);
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: 14px;
+        min-height: 36px;
+      }
+      .btn:hover {
+        border-color: var(--acc);
+      }
+    </style>
+    <header class="top">
+      <div class="wrap">
+        <h1>Checklist đồ án RAG luật lao động</h1>
+        <p>
+          Đánh dấu là lưu ngay trong trình duyệt này. Mở lại vẫn thấy mục nào đã
+          xong, xong lúc nào.
+        </p>
+        <div class="bar"><i id="allBar"></i></div>
+        <div class="meta">
+          <span id="allTxt"></span><span id="saveTxt"></span>
+        </div>
+      </div>
+    </header>
+    <nav><div class="wrap" id="tabs"></div></nav>
+    <div class="wrap">
+      <div class="tools">
+        <label><input type="checkbox" id="hideDone" /> Ẩn mục đã xong</label>
+      </div>
+    </div>
+
+    <style>
+      main {
+        padding: 8px 0 64px;
+      }
+      .intro {
+        color: var(--mut);
+        margin: 12px 0 4px;
+        max-width: 70ch;
+      }
+      section {
+        margin-top: 28px;
+      }
+      section > header {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        border-bottom: 2px solid var(--acc);
+        padding-bottom: 6px;
+      }
+      section h2 {
+        font-size: 18px;
+        margin: 0;
+        font-weight: 600;
+      }
+      .cnt {
+        font-size: 13px;
+        color: var(--mut);
+      }
+      .cnt.full {
+        color: var(--acc);
+        font-weight: 600;
+      }
+      section > p {
+        color: var(--mut);
+        font-size: 15px;
+        margin: 8px 0 0;
+        max-width: 72ch;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .item {
+        border-bottom: 1px solid var(--line);
+      }
+      .item .r {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        padding: 9px 0;
+      }
+      .item input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        margin: 3px 0 0;
+        accent-color: var(--acc);
+        flex: none;
+      }
+      .item label {
+        flex: 1;
+        cursor: pointer;
+        font-size: 15.5px;
+      }
+      .item.done label {
+        color: var(--mut);
+        text-decoration: line-through;
+        text-decoration-color: var(--line);
+      }
+      .when {
+        font-size: 12px;
+        color: var(--mut);
+        white-space: nowrap;
+        padding-top: 3px;
+      }
+      .ib {
+        border: 0;
+        background: none;
+        color: var(--mut);
+        width: 32px;
+        height: 28px;
+        border-radius: 6px;
+        flex: none;
+        font-size: 15px;
+      }
+      .ib:hover {
+        background: var(--soft);
+        color: var(--ink);
+      }
+      .ib.has {
+        color: var(--acc);
+      }
+      .body {
+        padding: 0 0 12px 28px;
+      }
+      .hint {
+        font-size: 14.5px;
+        color: var(--ink);
+        background: var(--card);
+        border-left: 2px solid var(--acc);
+        padding: 8px 12px;
+        margin-bottom: 8px;
+        border-radius: 0 6px 6px 0;
+      }
+      .body textarea {
+        width: 100%;
+        min-height: 56px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 8px;
+        font-size: 14px;
+        background: var(--bg);
+        resize: vertical;
+      }
+      .hide .item.done {
+        display: none;
+      }
+      #main {
+        counter-reset: n;
+      }
+      .gt {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 12px;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .gt th {
+        text-align: left;
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--mut);
+        padding: 6px 10px;
+        border-bottom: 1px solid var(--ink);
+      }
+      .gt td {
+        vertical-align: top;
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+      }
+      .fig {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin-top: 14px;
+      }
+      .gt th + th,
+      .gt td + td {
+        border-left: 1px solid var(--line);
+      }
+      .gt th:first-child,
+      .gt .no {
+        width: 44px;
+        text-align: center;
+      }
+      .gt th:nth-child(2) {
+        width: 40%;
+      }
+      .gt td:last-child {
+        font-size: 14px;
+        color: var(--mut);
+      }
+      .gt .gs td {
+        border-left: 0;
+        padding: 10px 12px;
+        background: var(--soft);
+        box-shadow: inset 4px 0 var(--acc);
+      }
+      .gt .gs h2 {
+        font-size: 15.5px;
+        margin: 0;
+        color: var(--ink);
+      }
+      .gt .gs p {
+        font-size: 14px;
+        color: var(--mut);
+        margin: 4px 0 0;
+      }
+      .gt .gs .flow {
+        margin: 10px 0 2px;
+      }
+      .gt .no::before {
+        counter-increment: n;
+        content: counter(n);
+        color: var(--acc);
+        font-weight: 600;
+      }
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        margin: 14px 0 4px;
+        font:
+          12.5px/1.3 Helvetica,
+          Arial,
+          sans-serif;
+      }
+      .flow b {
+        font-weight: 400;
+        border: 1px solid;
+        border-radius: 6px;
+        padding: 8px 10px;
+        color: #000;
+      }
+      .flow span {
+        color: var(--mut);
+      }
+      .flow .fp {
+        background: #fff;
+        border-color: var(--acc);
+      }
+      .flow .fb {
+        background: var(--blue);
+        border-color: var(--blue-s);
+      }
+      .flow .fy {
+        background: var(--yel);
+        border-color: var(--yel-s);
+      }
+    </style>
+    <main><div class="wrap" id="main"></div></main>
+
+    <style>
+      .dg {
+        position: relative;
+        margin-top: 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+      .dg .sc {
+        overflow-x: auto;
+        background: #fff;
+      }
+      .dg svg {
+        display: block;
+        width: 100%;
+        min-width: 760px;
+        height: auto;
+        font-family: Helvetica, Arial, sans-serif;
+      }
+      .dg .nd {
+        cursor: pointer;
+      }
+      .dg .nd:hover .sh,
+      .dg .nd:focus .sh {
+        stroke-width: 3;
+      }
+      .dg .nd.sel .sh {
+        stroke: #1240e0;
+        stroke-width: 3;
+      }
+      .dg .nd:focus {
+        outline: none;
+      }
+      .tip {
+        position: absolute;
+        pointer-events: none;
+        background: #fff;
+        color: #000;
+        border: 1px solid #999;
+        border-radius: 4px;
+        padding: 6px 9px;
+        font:
+          12px/1.4 Helvetica,
+          Arial,
+          sans-serif;
+        max-width: 260px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+        z-index: 3;
+      }
+      .dgbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 12px;
+        border-top: 1px solid var(--line);
+        font-size: 13px;
+        color: var(--mut);
+      }
+      .dgbar .btn {
+        margin-left: auto;
+      }
+      .detail {
+        border-top: 1px solid var(--line);
+        padding: 14px 16px;
+        background: var(--card);
+      }
+      .detail h3 {
+        margin: 0 0 4px;
+        font-size: 17px;
+      }
+      .detail .lead {
+        margin: 0 0 10px;
+        color: var(--mut);
+        font-size: 14.5px;
+      }
+      .detail dl {
+        display: grid;
+        grid-template-columns: 9em minmax(0, 1fr);
+        gap: 6px 14px;
+        margin: 0;
+        font-size: 14.5px;
+      }
+      .detail dt {
+        color: var(--mut);
+      }
+      .detail dd {
+        margin: 0;
+      }
+      .detail dd ul {
+        list-style: disc;
+        padding-left: 18px;
+      }
+      .sv {
+        --w: min(1240px, calc(100vw - 32px));
+        width: var(--w);
+        margin: 14px 0 0 calc((100% - var(--w)) / 2);
+        display: grid;
+        grid-template:
+          "st cd" auto
+          "bar bar" auto / minmax(0, 1fr) 340px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        overflow: hidden;
+        background: #fbf6f1;
+      }
+      .sv:focus-visible {
+        outline-offset: -2px;
+      }
+      .sv > svg {
+        grid-area: st;
+        align-self: center;
+        display: block;
+        width: 100%;
+        height: auto;
+        font-family: Inter, system-ui, sans-serif;
+      }
+      .sv .cam {
+        transform-box: view-box;
+        transform-origin: 0 0;
+        transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .sv rect,
+      .sv polygon {
+        vector-effect: non-scaling-stroke;
+      }
+      .sv [data-on] {
+        transition: opacity 0.4s;
+      }
+      .sv .ch,
+      .sv .ch > * {
+        transition:
+          transform 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+          opacity 0.4s;
+        transition-delay: var(--dl, 0s);
+      }
+      .sv .cut,
+      .sv .dim {
+        opacity: 0.3;
+      }
+      .sv .tl {
+        font-size: 11px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .sv .sg {
+        font-size: 9.5px;
+        font-weight: 700;
+        text-anchor: middle;
+        fill: #333;
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .sv .ch.lb .sg {
+        opacity: 1;
+      }
+      .sv .ch.seg .cl {
+        opacity: 0;
+      }
+      .sv .ring {
+        fill: rgba(155, 108, 240, 0.08);
+        stroke: #9b6cf0;
+        stroke-width: 1.5;
+        stroke-dasharray: 6 5;
+      }
+      .sv .sim {
+        fill: none;
+        stroke: #7c55e0;
+        stroke-width: 2;
+        stroke-dasharray: 5 4;
+      }
+      .sv .ss {
+        font-size: 11px;
+        font-weight: 700;
+        fill: #5b3fb5;
+        paint-order: stroke;
+        stroke: #fff;
+        stroke-width: 3px;
+      }
+      .sv .vb {
+        fill: #b79cf0;
+      }
+      .sv .ico {
+        fill: #fff;
+        stroke: #3a3a3a;
+        stroke-width: 2.2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .sv .ico rect {
+        vector-effect: none;
+      }
+      .sv .ic {
+        font-size: 17px;
+        font-weight: 800;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: #3a3a3a;
+        stroke: none;
+      }
+      .sv .ll rect {
+        fill: #fbf6f1;
+        stroke: #e3d4c6;
+        transition: stroke 0.3s;
+      }
+      .sv .ll text {
+        font-size: 11px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: #a8968a;
+        transition: fill 0.3s;
+      }
+      .sv .ll.hot rect {
+        fill: #fff;
+        stroke: var(--acc);
+      }
+      .sv .ll.hot text {
+        fill: var(--acc);
+      }
+      .sv .vm {
+        font-size: 20px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .sv .vm.ok {
+        fill: #2e9e5b;
+      }
+      .sv .vm.no {
+        fill: #c62828;
+      }
+      .sv .off {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .sv.init,
+      .sv.init * {
+        transition: none !important;
+      }
+      .sv .blk {
+        transition:
+          filter 0.3s,
+          opacity 0.4s;
+      }
+      .sv.focus .blk:not(.hot) {
+        opacity: 0.3;
+      }
+      .sv .blk.hot {
+        filter: drop-shadow(0 0 14px rgba(214, 63, 126, 0.5));
+      }
+      .sv .blk.hot polygon {
+        stroke: var(--acc);
+        stroke-width: 2;
+      }
+      .sv .bl {
+        font-size: 13px;
+        font-weight: 700;
+        text-anchor: middle;
+        fill: #2b2b2b;
+      }
+      .sv .gl {
+        font-size: 20px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: rgba(0, 0, 0, 0.32);
+      }
+      .sv .cl {
+        font-size: 10.5px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      .sv .sl {
+        font-size: 12px;
+        font-weight: 700;
+        text-anchor: middle;
+        fill: #333;
+        paint-order: stroke;
+        stroke: #fbf6f1;
+        stroke-width: 3px;
+      }
+      .sv .ch.x .sl,
+      .sv .ch.x .tl {
+        fill: #c62828;
+        text-decoration: line-through;
+      }
+      .sv .pn {
+        font-size: 13px;
+        font-weight: 700;
+        text-anchor: middle;
+        dominant-baseline: central;
+        fill: #a8968a;
+      }
+      .sv .pn.hot {
+        fill: var(--acc);
+        font-size: 17px;
+      }
+      .sv .pl {
+        font-size: 13px;
+        font-weight: 600;
+        fill: #8a7b70;
+      }
+      .sv .cn {
+        fill: none;
+        stroke: #eadbcf;
+        stroke-width: 14;
+        stroke-linecap: round;
+      }
+      .sv .cf {
+        fill: none;
+        stroke: transparent;
+        stroke-width: 3;
+        stroke-dasharray: 8 8;
+        transition: stroke 0.3s;
+      }
+      .sv .cf.hot {
+        stroke: var(--acc);
+        animation: sv-dash 0.9s linear infinite;
+      }
+      @keyframes sv-dash {
+        to {
+          stroke-dashoffset: -32;
+        }
+      }
+      .sv .pk {
+        fill: var(--acc);
+        animation: sv-pk 1.6s linear infinite;
+      }
+      @keyframes sv-pk {
+        from {
+          offset-distance: 0%;
+        }
+        to {
+          offset-distance: 100%;
+        }
+      }
+      .sv .br {
+        fill: rgba(217, 154, 0, 0.1);
+        stroke: #d99a00;
+        stroke-width: 2;
+        stroke-dasharray: 6 4;
+      }
+      .svb {
+        grid-area: bar;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        padding: 10px 12px;
+        border-top: 1px solid var(--line);
+        background: var(--card);
+      }
+      .svb .btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .svn {
+        display: flex;
+        gap: 4px;
+        flex: 1;
+        overflow-x: auto;
+      }
+      .svn button {
+        flex: 1 0 auto;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 13px;
+        color: var(--mut);
+        white-space: nowrap;
+      }
+      .svn button[aria-current] {
+        background: var(--acc);
+        border-color: var(--acc);
+        color: #fff;
+        font-weight: 600;
+      }
+      .svc {
+        grid-area: cd;
+        padding: 18px 20px 8px;
+        border-left: 1px solid var(--line);
+        background: #fff;
+        contain: size;
+        overflow-y: auto;
+      }
+      @media (max-width: 1000px) {
+        .sv {
+          grid-template: "st" auto "bar" auto "cd" auto / minmax(0, 1fr);
+        }
+        .svc {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+          contain: none;
+        }
+      }
+      .svk {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 13px;
+        color: var(--mut);
+      }
+      .svk em {
+        font-style: normal;
+        background: var(--soft);
+        color: var(--acc);
+        border-radius: 99px;
+        padding: 2px 10px;
+        font-weight: 600;
+        font-size: 12px;
+      }
+      .svc h3 {
+        margin: 6px 0;
+        font-size: 19px;
+      }
+      .svc p {
+        margin: 0 0 10px;
+        font-size: 14.5px;
+      }
+      .svc .cap {
+        font-size: 12.5px;
+        color: var(--mut);
+      }
+      .svc .qt {
+        background: #f4effd;
+        border: 1px solid #c3aef0;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-style: italic;
+      }
+      .lg {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 0 0 8px;
+        font-size: 12.5px;
+        color: var(--mut);
+      }
+      .lg i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 1px solid #999;
+        border-radius: 3px;
+        margin-right: 5px;
+        vertical-align: -2px;
+      }
+      .dc {
+        display: inline-block;
+        font-style: normal;
+        font-weight: 700;
+        font-size: 12.5px;
+        padding: 1px 7px;
+        border: 1px solid #555;
+        border-radius: 5px;
+        margin-right: 4px;
+      }
+      .rt {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13.5px;
+        margin: 0 0 12px;
+      }
+      .rt th,
+      .rt td {
+        padding: 4px 6px;
+        text-align: right;
+        border-bottom: 1px solid var(--line);
+      }
+      .rt th {
+        font-weight: 600;
+        color: var(--mut);
+        font-size: 12.5px;
+      }
+      .rt th:first-child,
+      .rt td:first-child {
+        text-align: left;
+      }
+      .ro {
+        display: flex;
+        align-items: center;
+        margin: 0 0 6px;
+      }
+      .ro span {
+        width: 56px;
+        font-size: 12.5px;
+        color: var(--mut);
+      }
+      @media (max-width: 600px) {
+        .detail dl {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        .detail dt {
+          margin-top: 6px;
+        }
+      }
+    </style>
+
+    <script>
+      {
+        const K = "rag-labor-checklist-v1";
+        let S = {};
+        try {
+          S = JSON.parse(localStorage.getItem(K)) || {};
+        } catch (e) {
+          S = {};
+        }
+        S.checked = S.checked || {};
+        S.notes = S.notes || {};
+        const saveTxt = document.getElementById("saveTxt");
+        function save() {
+          try {
+            localStorage.setItem(K, JSON.stringify(S));
+            saveTxt.textContent =
+              "Đã lưu " +
+              new Date().toLocaleTimeString("vi-VN", {
+                hour: "2-digit",
+                minute: "2-digit",
+              });
+          } catch (e) {
+            saveTxt.textContent = "Trình duyệt không cho lưu vào localStorage";
+          }
+        }
+        const esc = (s) =>
+          String(s).replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        const fmt = (t) => {
+          const d = new Date(t);
+          return (
+            d.toLocaleDateString("vi-VN", {
+              day: "2-digit",
+              month: "2-digit",
+            }) +
+            " " +
+            d.toLocaleTimeString("vi-VN", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })
+          );
+        };
+        const I = (id, t, h) => ({ id, t, h });
+
+        const TABS = [
+          {
+            id: "note",
+            name: "Note",
+            guide: 1,
+            intro:
+              "Hướng dẫn dùng AI (Claude) cho từng loại việc trong đồ án. Không phải checklist: đọc trước khi bắt tay vào việc.",
+            sections: [
+              {
+                id: "n-core",
+                title: "Nguyên tắc chung",
+                items: [
+                  I(
+                    "n1",
+                    "Chỉ tin phần nào chạy được bằng script: Claude viết code, chạy trên toàn bộ data, mình đọc output và log.",
+                    'Câu "đã kiểm tra hết" không phải bằng chứng. Bằng chứng là script, số record vào/ra và file report.<br>Prompt: <code>Viết script kiểm tra X trên toàn bộ data. In ra số record lỗi, rồi đi qua từng record lỗi với tôi xem lỗi gì.</code>',
+                  ),
+                  I(
+                    "n8",
+                    "Dùng AI để dựng khung và system; sai sót nhỏ bên trong thì refine bằng cách đi qua từng lỗi.",
+                  ),
+                  I(
+                    "n7",
+                    "Prompt cụ thể, mỗi lần một việc: nói rõ bug gì và kết quả mong muốn ra sao.",
+                    "Tốt: <code>Sửa bug: chunk của Điều X bị mất khoản 2. Kỳ vọng: mỗi khoản một chunk, có tiêu đề điều.</code><br>Không tốt: <code>Tôi muốn system tốt hơn, fix giúp tôi các bug.</code>",
+                  ),
+                ],
+              },
+              {
+                id: "n-build",
+                title: "Khi build code, chạy script hay sửa prompt agent",
+                items: [
+                  I(
+                    "n12",
+                    "Trước khi chạy cho tất cả: bắt Claude chỉ cách chạy, test thử trên 1 input và đưa ví dụ input → output cho mình xem.",
+                    'Output phải là output thật của lần chạy, không nhận câu "đã chạy ok".<br>Prompt: <code>Chỉ tôi lệnh chạy, chạy thử trên 1 record và cho tôi xem input, output thật của record đó. Chờ tôi OK rồi mới chạy trên toàn bộ data.</code>',
+                  ),
+                  I(
+                    "n13",
+                    "Chia scope: mỗi lần chỉ sửa vừa đủ một chỗ, chạy lại để chắc kết quả không đổi ngoài ý muốn rồi mới sửa tiếp.",
+                    "Áp dụng cho cả code lẫn prompt agent. Đổi nhiều thứ một lúc thì không biết thay đổi nào làm kết quả tốt lên hay tệ đi.<br>Prompt: <code>Chỉ sửa X trong file Y, không đụng chỗ khác. Sửa xong chạy lại script Z trên tập dev và so với kết quả lần trước.</code>",
+                  ),
+                ],
+              },
+              {
+                id: "n-manual",
+                title:
+                  "Khi làm việc thủ công (điền ô thiếu, sửa data, gắn nhãn)",
+                pre: "flow",
+                intro:
+                  "Không giao một mass task. Đi theo vòng lặp: script phát hiện, Claude liệt kê, mình duyệt, Claude sửa từng cái, script xác nhận lại.",
+                items: [
+                  I(
+                    "n6",
+                    "Claude liệt kê → mình xem qua → Claude làm từng cái hoặc từng nhóm nhỏ.",
+                  ),
+                  I(
+                    "n10",
+                    "Spot-check ngẫu nhiên kết quả AI (khoảng 5–10%), kể cả khi script báo pass.",
+                  ),
+                ],
+              },
+              {
+                id: "n-review",
+                title:
+                  "Khi cần AI review nhiều record (data, golden set, kết quả eval)",
+                items: [
+                  I(
+                    "n2",
+                    'Không giao Claude tự đọc và check từng record trong một lượt lớn: dễ hallucinate, dễ "lười" rồi báo đã check hết.',
+                  ),
+                  I(
+                    "n3",
+                    "Nếu buộc phải review bằng AI: chia batch nhỏ, spawn subagent cho từng batch.",
+                    "Khoảng 10 record mỗi batch. Mỗi subagent trả JSON có id, kết luận, lý do và đoạn trích làm bằng chứng.<br>Prompt: <code>Chia data thành batch 10 record, mỗi batch spawn 1 subagent, trả JSON {id, ok, reason, evidence}. Gộp lại và in tổng số record đã review.</code>",
+                  ),
+                  I(
+                    "n5",
+                    "Lỗi Claude báo ra: loop qua từng lỗi cùng mình, mình xác nhận đúng/sai rồi mới sửa (AI có thể chấm sai, với mình lại đúng).",
+                    "Prompt: <code>Đưa lần lượt từng lỗi script tìm được, mỗi lần 1 lỗi: hiện record, lý do, đề xuất sửa. Chờ tôi trả lời OK / bỏ qua / sửa khác rồi mới sang lỗi tiếp.</code>",
+                  ),
+                  I(
+                    "n14",
+                    "Claude đề xuất golden chunk hay đáp án mẫu thì phải kèm đoạn trích nguyên văn từ chunk, để mình đối chiếu nhanh.",
+                    'Prompt: <code>Với mỗi câu hỏi, đề xuất golden chunk id kèm đoạn trích nguyên văn trong chunk trả lời câu đó. Không trích được thì ghi "không có", không đoán.</code>',
+                  ),
+                ],
+              },
+              {
+                id: "n-skill",
+                title: "Build skill",
+                items: [
+                  I(
+                    "n16",
+                    "Tất cả các ý trên đều có thể build thành một Claude skill để Claude tự làm theo: lần nào làm việc liên quan thì Claude tự được nhắc, mình không cần nhớ hết.",
+                  ),
+                  I(
+                    "n15",
+                    "Lỗi lặp lại nhiều lần thì dồn thành một bài học rồi bổ sung vào skill.",
+                  ),
+                ],
+              },
+            ],
+          },
+          {
+            id: "data",
+            name: "Data",
+            intro:
+              "Data quyết định trần chất lượng của cả hệ thống. Kiểm tra độ phủ trước, rồi độ tin cậy, rồi độ sạch, rồi mới chunk và index.",
+            sections: [
+              {
+                id: "d-scope",
+                title: "Bước 1. Thu thập corpus: đủ các mảng liên quan",
+                intro:
+                  "Mục đích: câu hỏi nào user hỏi cũng có văn bản để trả lời. User hỏi về lao động thường hỏi luôn quyền lợi, nghĩa vụ, thuế, tranh chấp, nên mỗi mảng phải có văn bản trong kho.",
+                items: [
+                  I(
+                    "d1",
+                    "Có văn bản gốc: Bộ luật Lao động hiện hành (bản hợp nhất nếu đã sửa đổi).",
+                  ),
+                  I(
+                    "d2",
+                    "Có các nghị định, thông tư hướng dẫn chi tiết cho từng chương của luật gốc.",
+                  ),
+                  I(
+                    "d3",
+                    "Bảo hiểm: BHXH, BHYT, bảo hiểm thất nghiệp (mức đóng, điều kiện hưởng, thủ tục).",
+                  ),
+                  I(
+                    "d4",
+                    "Công đoàn: quyền, nghĩa vụ của tổ chức công đoàn, kinh phí công đoàn.",
+                  ),
+                  I(
+                    "d5",
+                    "Thuế: thuế thu nhập cá nhân từ tiền lương, tiền công (giảm trừ gia cảnh, khấu trừ).",
+                  ),
+                  I(
+                    "d6",
+                    "Tiền lương: lương tối thiểu vùng, làm thêm giờ, phụ cấp, trợ cấp thôi việc / mất việc.",
+                  ),
+                  I(
+                    "d7",
+                    "An toàn, vệ sinh lao động; tai nạn lao động, bệnh nghề nghiệp.",
+                  ),
+                  I(
+                    "d8",
+                    "Tranh chấp lao động: hòa giải, trọng tài, khởi kiện, thời hiệu.",
+                  ),
+                  I(
+                    "d9",
+                    "Xử phạt vi phạm hành chính trong lĩnh vực lao động và bảo hiểm.",
+                  ),
+                  I(
+                    "d10",
+                    "Nhóm đặc thù: lao động nữ, chưa thành niên, cao tuổi, người nước ngoài, giúp việc gia đình.",
+                  ),
+                  I(
+                    "d11",
+                    "Việc làm, học nghề, thử việc, cho thuê lại lao động.",
+                  ),
+                  I(
+                    "d12",
+                    'Đã liệt kê các "câu hỏi kéo theo" và mỗi cặp đều có văn bản cover.',
+                    "Ví dụ: lương → thuế, BHXH; nghỉ việc → trợ cấp, tranh chấp; tai nạn → bảo hiểm, bồi thường.<br>Lập ma trận chủ đề × văn bản, script đếm số chunk mỗi ô. Ô nào bằng 0 là lỗ hổng cần đi tìm thêm data.",
+                  ),
+                ],
+              },
+              {
+                id: "d-trust",
+                title: "Bước 2. Kiểm nguồn: chính thống và còn hiệu lực",
+                intro:
+                  "Mục đích: agent không trích luật đã hết hiệu lực hoặc từ nguồn không đáng tin.",
+                items: [
+                  I(
+                    "t1",
+                    "Nguồn chính thống (cơ sở dữ liệu văn bản pháp luật của nhà nước, Công báo); trang tổng hợp chỉ dùng để đối chiếu.",
+                  ),
+                  I(
+                    "t2",
+                    "Mỗi văn bản có trạng thái hiệu lực (còn / hết / hết một phần) và ngày hiệu lực.",
+                  ),
+                  I(
+                    "t3",
+                    "Văn bản bị thay thế, điều bị sửa đổi đã được đánh dấu hoặc thay bằng bản hợp nhất.",
+                  ),
+                  I(
+                    "t4",
+                    "Không trộn bài tư vấn / blog vào kho luật. Nếu dùng làm FAQ thì gắn nhãn nguồn riêng.",
+                  ),
+                ],
+              },
+              {
+                id: "d-qual",
+                title: "Bước 3. Verify corpus: đầy đủ và sạch trước khi chunk",
+                intro:
+                  "Mục đích: lỗi trong data sẽ đi thẳng vào chunk và câu trả lời; sửa ở bước này rẻ nhất.",
+                items: [
+                  I("q1", "Không thiếu ô ở các trường bắt buộc."),
+                  I("q4", "Số điều liên tục, khớp văn bản gốc."),
+                  I("q5", "Không trùng lặp điều / khoản."),
+                  I(
+                    "q6",
+                    "Text sạch: Unicode NFC, không ký tự rác từ PDF/OCR.",
+                  ),
+                  I("q7", "Bảng, phụ lục không bị vỡ."),
+                  I("q8", 'Tham chiếu chéo ("theo Điều …") còn nguyên.'),
+                ],
+              },
+              {
+                id: "d-chunk",
+                title: "Bước 4. Chunking: cắt văn bản thành đoạn để search",
+                intro:
+                  "Mục đích: mỗi chunk là một điều luật, đủ nghĩa, dẫn ngược về được văn bản gốc, để retrieval tìm đúng và trích dẫn được.",
+                items: [
+                  I("c1", "Mỗi điều là một chunk."),
+                  I(
+                    "c5",
+                    "Mỗi chunk có metadata dẫn về nguồn: tên văn bản, số hiệu, chương, điều, trạng thái hiệu lực, url.",
+                  ),
+                  I(
+                    "c4",
+                    "Script đếm độ dài mỗi chunk bằng tokenizer của embedding model (không đếm ký tự hay số từ), liệt kê các chunk vượt ngưỡng.",
+                    "Mục tiêu khoảng 500 token mỗi chunk; trên 2.000 token thì bắt buộc xem lại, vì semantic ranker của Azure AI Search chỉ đọc khoảng 2.000 token đầu mỗi document, phần sau bị bỏ. Tiếng Việt tốn token hơn tiếng Anh nên phải đếm bằng tokenizer thật.",
+                  ),
+                  I(
+                    "c3",
+                    "Xem từng chunk dài: thường do có bảng, phụ lục hoặc phần không liên quan. Tách nhỏ hơn nếu tách được (theo khoản, tách bảng riêng).",
+                    "Mỗi phần tách ra vẫn giữ tiêu đề điều và metadata của điều gốc, để không bị mất ngữ cảnh khi search.",
+                  ),
+                  I(
+                    "c8",
+                    "Không đưa chunk rác vào index: điều đã bị bãi bỏ, điều chỉ có tiêu đề, điều quá ngắn không có nội dung quy định.",
+                    "Script liệt kê các chunk ngắn bất thường, mình xem qua rồi mới loại, tránh loại nhầm điều ngắn nhưng có nghĩa (ví dụ điều định nghĩa).",
+                  ),
+                  I(
+                    "c6",
+                    "Chunk id ổn định (deterministic) để golden set không vỡ khi chunk lại.",
+                  ),
+                ],
+              },
+              {
+                id: "d-azure",
+                title:
+                  "Bước 5. Chuẩn bị Azure: Foundry (model) và AI Search (data)",
+                intro:
+                  "Mục đích: gọi được model và có chỗ chứa chunk, trong giới hạn credit $100.",
+                items: [
+                  I(
+                    "z1",
+                    "Đăng ký Azure for Students bằng email trường để nhận credit miễn phí ($100).",
+                  ),
+                  I(
+                    "z2",
+                    "Tạo project trên Azure AI Foundry (ai.azure.com); ghi lại region và resource group.",
+                  ),
+                  I(
+                    "z3",
+                    "Tạo service Azure AI Search; chunk sẽ được script đẩy thẳng vào index (Bước 6), không cần Blob Storage.",
+                  ),
+                  I(
+                    "z4",
+                    "Trong Azure AI Foundry (Models + endpoints): deploy đúng 1 embedding model (hỗ trợ tiếng Việt, dùng chung cho index và query) và các model chat cần test; ghi lại tên deployment và endpoint.",
+                  ),
+                  I(
+                    "z5",
+                    "Đặt budget alert trong Azure Cost Management để không đốt hết credit; tắt hoặc xóa resource không dùng.",
+                  ),
+                  I(
+                    "z6",
+                    "Không commit key lên git: dùng .env hoặc Azure Key Vault.",
+                  ),
+                ],
+              },
+              {
+                id: "d-search",
+                title: "Bước 6. Index vào Azure AI Search (vector store)",
+                intro:
+                  "Mục đích: Retriever search được bằng fulltext, vector và hybrid trên toàn bộ chunk.",
+                items: [
+                  I(
+                    "s1",
+                    "Index schema: id, content, content_vector và các trường metadata (filterable / facetable).",
+                  ),
+                  I(
+                    "s3",
+                    "Chọn analyzer cho field content trước khi tạo index (đổi sau phải rebuild): thử standard.lucene và vi.microsoft với vài câu hỏi có dấu và không dấu, chọn cái tốt hơn.",
+                  ),
+                  I(
+                    "s4",
+                    "Bật được hybrid (BM25 + vector) và semantic ranker nếu tier cho phép.",
+                  ),
+                  I(
+                    "s5",
+                    "Script verify: số document trong index bằng số chunk; truy vấn thử vài câu.",
+                  ),
+                  I(
+                    "s6",
+                    "Script index chạy lại không nhân đôi data; rebuild được khi đổi cách chunk.",
+                  ),
+                  I(
+                    "s7",
+                    "Đã xem giới hạn của tier đang dùng: dung lượng, số index, quota semantic ranker.",
+                  ),
+                ],
+              },
+            ],
+          },
+          {
+            id: "search",
+            name: "Search",
+            guide: 1,
+            page: searchHTML,
+            intro:
+              "Không phải checklist: giải thích các cách search trong Azure AI Search mà Retriever dùng, để hiểu các cấu hình được so sánh ở tab Eval.",
+            sections: [],
+          },
+          {
+            id: "rag",
+            name: "RAG",
+            top: ragHTML,
+            intro:
+              "Một kiến trúc dùng chung cho cả model nhỏ và model frontier: chia nhỏ việc để model nhỏ làm tốt, giữ schema JSON cố định giữa các agent để thay model từng chỗ.",
+            sections: [
+              {
+                id: "r-arch",
+                title: "Kiến trúc multi-agent",
+                pre: "diagram",
+                intro:
+                  "Rê chuột vào từng khối để xem mô tả ngắn, bấm vào để xem chi tiết bên trong.",
+                items: [
+                  I(
+                    "a1",
+                    "Mỗi agent nhận và trả JSON theo một schema cố định (giống interface trong code) và validate output, để đổi model ở một node mà các node khác không phải sửa.",
+                  ),
+                  I(
+                    "a2",
+                    "Chọn model theo từng agent (nhỏ / frontier), đều deploy trên Azure AI Foundry; tên deployment khai báo trong một file config.",
+                  ),
+                  I(
+                    "a3",
+                    "Coordinator phân loại: đơn giản (Coordinator tự trả lời luôn), ngoài phạm vi (câu từ chối viết sẵn), cần tra cứu (sang Query agent, đi hết luồng).",
+                  ),
+                  I(
+                    "a4",
+                    "Giới hạn số vòng retry (max N) để không lặp vô hạn.",
+                  ),
+                  I(
+                    "a5",
+                    "Log trace mỗi bước: query, chunk lấy được, kết luận đủ / thiếu, lý do.",
+                  ),
+                  I("a7", "Đo latency và chi phí mỗi câu cho từng cấu hình."),
+                ],
+              },
+              {
+                id: "r-ret",
+                title: "Retrieval",
+                items: [
+                  I(
+                    "r8",
+                    "Coordinator viết lại câu nối tiếp thành câu hỏi đứng độc lập từ lịch sử hội thoại; Query agent chỉ nhận câu đã viết lại.",
+                  ),
+                  I(
+                    "r1",
+                    "Query agent tách câu hỏi thành các khía cạnh (quyền lợi, nghĩa vụ, thủ tục…) và sinh query cho từng khía cạnh.",
+                  ),
+                  I(
+                    "r2",
+                    "Chuyển từ ngữ đời thường sang thuật ngữ pháp lý (nghỉ việc → đơn phương chấm dứt hợp đồng lao động).",
+                  ),
+                  I("r3", "Mặc định chỉ lấy văn bản còn hiệu lực."),
+                  I(
+                    "r4",
+                    'Tiêu chí "đủ" rõ ràng: mỗi khía cạnh có ít nhất một chunk trả lời trực tiếp.',
+                  ),
+                  I(
+                    "r5",
+                    "Transformer dựa vào lỗi cụ thể (thiếu khía cạnh nào, lệch văn bản nào) và không lặp lại query cũ.",
+                  ),
+                  I(
+                    "r6",
+                    "Gộp, loại trùng chunk từ nhiều query; giới hạn tổng số chunk đưa vào context.",
+                  ),
+                ],
+              },
+              {
+                id: "r-gen",
+                title: "Generation",
+                items: [
+                  I(
+                    "g1",
+                    "Chỉ trả lời dựa trên context. Không đủ thì nói rõ và nêu những gì đã tìm được.",
+                  ),
+                  I(
+                    "g2",
+                    "Citation cuối câu trả lời: văn bản, số hiệu, điều, khoản; mỗi ý map tới một chunk.",
+                  ),
+                  I(
+                    "g3",
+                    "Script kiểm tra citation: mọi trích dẫn phải nằm trong các chunk đã đưa vào.",
+                  ),
+                  I(
+                    "g4",
+                    "Nêu điều kiện, ngoại lệ và các trường hợp khác nhau (loại hợp đồng, đối tượng).",
+                  ),
+                  I(
+                    "g5",
+                    "Ghi chú câu trả lời không thay thế tư vấn pháp lý; gợi ý nơi hỏi tiếp khi cần.",
+                  ),
+                  I(
+                    "g6",
+                    "Prompt có câu trả lời mẫu với format cố định (đặc biệt quan trọng với model nhỏ).",
+                  ),
+                ],
+              },
+            ],
+          },
+          {
+            id: "eval",
+            name: "Eval",
+            intro:
+              "Đo bằng script trên golden set. Retrieval và generation đo riêng, để biết lỗi nằm ở khâu nào.",
+            sections: [
+              {
+                id: "e-gold",
+                title: "Golden dataset",
+                items: [
+                  I(
+                    "e1",
+                    "Đủ loại câu: đơn giản, đa khía cạnh (liên mảng), tình huống, ngoài phạm vi, không có đáp án.",
+                  ),
+                  I(
+                    "e2",
+                    "Mỗi câu có golden chunk id (có thể nhiều) và đáp án mẫu.",
+                  ),
+                  I(
+                    "e3",
+                    "Đủ golden chunk: mỗi khía cạnh của câu hỏi có ít nhất một golden chunk.",
+                    'Câu "nghỉ việc có được trợ cấp và phải đóng thuế không" cần golden chunk cho cả phần trợ cấp lẫn phần thuế. Thiếu một bên thì recall bị đo sai.',
+                  ),
+                  I(
+                    "e8",
+                    "Nguồn câu hỏi: ưu tiên câu thật tìm trên mạng (diễn đàn, mục hỏi đáp pháp luật) vì dùng từ đời thường, đo đúng chỗ khó của Query agent.",
+                  ),
+                  I(
+                    "e9",
+                    "Độ phủ corpus: tập câu cover được các mảng core và phủ được toàn bộ điều luật trong kho.",
+                    "Script map golden chunk → điều luật, liệt kê các điều chưa có câu nào chạm tới, rồi bổ sung câu cho phần đó.",
+                  ),
+                  I(
+                    "e10",
+                    "Có câu về văn bản quy định khác nhau (luật vs nghị định, văn bản chung vs chuyên ngành): đáp án mẫu ghi rõ áp dụng văn bản nào và vì sao.",
+                  ),
+                  I(
+                    "e11",
+                    "Có câu theo thời điểm: sự việc xảy ra khi văn bản cũ còn hiệu lực, đáp án phải dựa trên văn bản cũ, không phải văn bản hiện hành.",
+                    'Với các câu này filter "chỉ lấy văn bản còn hiệu lực" (r3) sẽ trả lời sai: dùng để kiểm tra pipeline có nhận ra mốc thời gian trong câu hỏi không.',
+                  ),
+                ],
+              },
+              {
+                id: "e-coord",
+                title: "Eval Coordinator (routing)",
+                items: [
+                  I(
+                    "ec1",
+                    "Tập route: lấy một số câu từ golden set, trộn thêm vài câu chào hỏi, cảm ơn, ngoài phạm vi.",
+                    "Expected: câu từ golden set phải route về retrieve (đi qua Query agent); câu chào hỏi / ngoài phạm vi thì trả lời luôn mới là đúng.",
+                  ),
+                  I(
+                    "ec2",
+                    "Đo accuracy bằng script và xem riêng số câu cần tra cứu bị xếp nhầm thành simple: lỗi này làm Coordinator tự trả lời mà không có nguồn.",
+                  ),
+                ],
+              },
+              {
+                id: "e-ret",
+                title: "Eval retrieval",
+                items: [
+                  I(
+                    "er1",
+                    "So sánh các cách search: full-text (BM25), vector, hybrid, hybrid + semantic ranker (reranker có sẵn của Azure AI Search).",
+                  ),
+                  I(
+                    "er2",
+                    "Metric bằng script: Recall@k, Precision@k, MRR, nDCG, Hit rate — tách theo loại câu.",
+                    "Có golden id thì đo bằng code, không cần LLM chấm.",
+                  ),
+                  I("er3", "Thử nhiều top-k và ngưỡng điểm."),
+                  I(
+                    "er4",
+                    "So trước / sau Query agent và vòng Transformer: tăng recall bao nhiêu, tốn mấy vòng.",
+                  ),
+                  I(
+                    "er5",
+                    "Kiểm tra filter hiệu lực không loại nhầm chunk đúng.",
+                  ),
+                  I(
+                    "er6",
+                    "Liệt kê câu miss rồi đi qua từng câu với Claude để tìm nguyên nhân (chunk, query hay index).",
+                  ),
+                ],
+              },
+              {
+                id: "e-gen",
+                title: "Eval generation",
+                items: [
+                  I(
+                    "eg1",
+                    "Faithfulness: mọi khẳng định đều có trong context, không bịa.",
+                  ),
+                  I(
+                    "eg2",
+                    "Citation đúng: điều / khoản được trích thật sự chứa thông tin đó.",
+                  ),
+                  I("eg3", "Correctness: khớp đáp án mẫu và đủ các khía cạnh."),
+                  I(
+                    "eg4",
+                    'Từ chối đúng: câu không có đáp án phải trả lời "không đủ thông tin", không đoán.',
+                  ),
+                  I(
+                    "eg8",
+                    "Tách lỗi: golden chunk có trong context mà vẫn sai là lỗi generation; không có là lỗi retrieval.",
+                  ),
+                ],
+              },
+              {
+                id: "e-multi",
+                title: "Nâng cao: hội thoại nhiều lượt",
+                intro:
+                  "Làm sau khi tập một lượt đã cover hết corpus và kết quả ổn định.",
+                items: [
+                  I(
+                    "mt1",
+                    "Câu nối tiếp: agent thấy được liên quan với câu trước, tận dụng thông tin đã có trong câu trả lời trước và làm tiếp, không làm lại từ đầu.",
+                    'Ví dụ: "Nghỉ việc có được trợ cấp không?" rồi "Thế còn thuế thì sao?". Đo: câu trả lời đúng ngữ cảnh, và log cho thấy không search lại phần trợ cấp.',
+                  ),
+                  I(
+                    "mt2",
+                    "Đổi chủ đề trong cùng một chat: agent nhận ra chủ đề mới, không lẫn chunk hay kết luận của chủ đề cũ sang.",
+                  ),
+                  I(
+                    "mt3",
+                    "Mỗi kịch bản là một chuỗi lượt có expected cho từng lượt (route, golden chunk, ý chính của đáp án).",
+                  ),
+                ],
+              },
+              {
+                id: "e-cmp",
+                title: "Model nhỏ vs frontier",
+                items: [
+                  I(
+                    "m1",
+                    "Cùng golden set, cùng pipeline, cùng index cho mọi model.",
+                  ),
+                  I(
+                    "m2",
+                    "Bảng kết quả: retrieval, generation, latency, chi phí.",
+                  ),
+                  I(
+                    "m4",
+                    "Mỗi run ghi cách chunk, prompt, model (tên deployment) để tái lập được.",
+                  ),
+                ],
+              },
+            ],
+          },
+        ];
+
+        /* ---------- diagram (draw.io style) ---------- */
+        /* Style B (research-paper skill): pastel fill + darker border, bold names, dashed open arrows, no colour legend */
+        const B =
+          "whiteSpace=wrap;html=1;fontFamily=Helvetica;fontSize=14;strokeWidth=2;";
+        const ST = {
+          io: {
+            f: "#ece0fc",
+            s: "#9b6cf0",
+            shape: "rect",
+            dx: "rounded=1;arcSize=10;" + B,
+          },
+          agent: {
+            f: "#ffffff",
+            s: "#555555",
+            shape: "rect",
+            dx: "rounded=1;arcSize=10;" + B,
+          },
+          core: {
+            f: "#f7c85a",
+            s: "#d99a00",
+            shape: "rect",
+            dx: "rounded=1;arcSize=10;" + B,
+          },
+          dec: {
+            f: "#c9efe7",
+            s: "#2e9e88",
+            shape: "rhombus",
+            dx: "rhombus;" + B,
+          },
+          store: {
+            f: "#f2f2f2",
+            s: "#8c8c8c",
+            shape: "cyl",
+            dx: "shape=cylinder3;boundedLbl=1;size=12;" + B,
+          },
+          note: {
+            f: "#f2f2f2",
+            s: "#8c8c8c",
+            shape: "note",
+            dx: "shape=note;size=14;" + B,
+          },
+        };
+        const N = [
+          {
+            id: "q",
+            k: "io",
+            x: 20,
+            y: 240,
+            w: 110,
+            h: 50,
+            l: "Câu hỏi",
+            tip: "Câu hỏi của user về luật lao động.",
+            d: {
+              role: "Đầu vào của hệ thống: câu hỏi tự nhiên, có thể kèm lịch sử hội thoại.",
+              in: "Câu hỏi tiếng Việt, thường dùng từ đời thường, có thể hỏi nhiều ý một lúc.",
+              out: "Đi vào Coordinator để phân loại.",
+            },
+          },
+          {
+            id: "coord",
+            k: "agent",
+            x: 170,
+            y: 235,
+            w: 130,
+            h: 60,
+            l: "Coordinator",
+            tip: "Phân loại câu hỏi: trả lời ngay, từ chối hay cần tra cứu luật.",
+            d: {
+              role: "Router đầu tiên. Quyết định câu hỏi đi đường nào để không tốn vòng retrieval cho câu đơn giản.",
+              in: "Câu hỏi + lịch sử hội thoại.",
+              out: 'JSON {route: "simple" | "out_of_scope" | "retrieve", question, reply, reason}; reply chỉ có khi route = simple.',
+              how: [
+                "Few-shot vài ví dụ cho từng nhãn.",
+                'Câu nối tiếp → dựa vào lịch sử viết lại thành question đứng độc lập ("Thế còn thuế?" → "Trợ cấp thôi việc có phải đóng thuế TNCN không?").',
+                "Chào hỏi, cảm ơn, hỏi về chính bot → simple, Coordinator viết luôn câu trả lời ngắn vào reply, không gọi thêm agent nào.",
+                "Không thuộc lĩnh vực lao động → out_of_scope, code trả câu từ chối viết sẵn, không gọi LLM.",
+                "Mọi câu hỏi có nội dung pháp lý → retrieve, sang Query agent. Khi phân vân, chọn retrieve.",
+              ],
+              fail: "Phân loại nhầm câu cần tra cứu thành simple → Coordinator tự trả lời, không có nguồn.",
+              metric: "Accuracy phân loại trên tập route.",
+            },
+          },
+          {
+            id: "know",
+            k: "note",
+            x: 340,
+            y: 10,
+            w: 150,
+            h: 56,
+            l: "Domain knowledge",
+            tip: "Kiến thức nền giúp sinh query: taxonomy chủ đề, bảng thuật ngữ.",
+            d: {
+              role: "Không phải agent; là tài liệu tĩnh đưa vào prompt của Query agent.",
+              in: "Do mình biên soạn và duyệt.",
+              out: "Text / JSON nhỏ chèn vào prompt.",
+              how: [
+                "Taxonomy chủ đề: hợp đồng, tiền lương, thời giờ làm việc, BHXH, thuế, công đoàn, tranh chấp…",
+                "Bảng từ đời thường → thuật ngữ pháp lý.",
+                'Bản đồ "mảng kéo theo": lương ↔ thuế, BHXH; nghỉ việc ↔ trợ cấp, tranh chấp.',
+              ],
+              fail: "Taxonomy thiếu mảng → Query agent không bao giờ hỏi tới mảng đó.",
+            },
+          },
+          {
+            id: "query",
+            k: "agent",
+            x: 340,
+            y: 110,
+            w: 150,
+            h: 60,
+            l: "Query agent",
+            tip: "Từ câu hỏi + domain knowledge, tách khía cạnh và sinh các query để search.",
+            d: {
+              role: "Biến một câu hỏi tự nhiên thành nhiều query tìm kiếm tốt.",
+              in: "Câu hỏi + domain knowledge.",
+              out: "JSON {aspects: [...], queries: [{aspect, text}]}.",
+              how: [
+                "Tách câu hỏi thành 1–4 khía cạnh.",
+                "Mỗi khía cạnh 1–2 query, dùng thuật ngữ pháp lý.",
+                "Thêm khía cạnh kéo theo nếu câu hỏi chạm tới (vd hỏi lương thì cân nhắc thuế, BHXH).",
+              ],
+              fail: "Query quá chung; bỏ sót khía cạnh liên mảng; giữ nguyên từ đời thường.",
+              metric:
+                "Recall theo khía cạnh (so với golden chunk của từng khía cạnh).",
+            },
+          },
+          {
+            id: "search",
+            k: "store",
+            x: 620,
+            y: 8,
+            w: 150,
+            h: 66,
+            l: "Azure AI Search",
+            tip: "Vector store: hybrid BM25 + vector, semantic ranker, filter theo metadata.",
+            d: {
+              role: "Kho chunk đã index. Không có logic agent.",
+              in: "Query text (+ vector), filter, top-k.",
+              out: "Danh sách chunk + điểm + metadata.",
+              how: [
+                "Full-text (BM25) trên content, dùng analyzer đã chọn ở Data Bước 6.",
+                "Vector search: câu hỏi được embed bằng đúng embedding model đã dùng lúc index.",
+                "Hybrid (kết hợp BM25 + vector), thêm semantic ranker nếu tier cho phép.",
+                "Filter mặc định: trạng thái còn hiệu lực.",
+              ],
+              metric: "Recall@k, MRR, nDCG cho từng cách search.",
+            },
+          },
+          {
+            id: "retr",
+            k: "core",
+            x: 620,
+            y: 110,
+            w: 150,
+            h: 60,
+            l: "Retriever agent",
+            tip: "Chạy các query, gộp chunk và tự đánh giá đã đủ trả lời từng khía cạnh chưa.",
+            d: {
+              role: "Thực thi tìm kiếm và tự chấm độ đủ của context.",
+              in: "queries[] (từ Query agent hoặc Transformer).",
+              out: 'JSON {chunks, coverage: {aspect: [chunk_id]}, missing: [aspect], verdict: "enough" | "missing"}.',
+              how: [
+                "Chạy search cho từng query, gộp và loại trùng.",
+                "Với từng khía cạnh: có chunk nào trả lời trực tiếp không?",
+                "Ghi rõ khía cạnh nào thiếu và vì sao (không có kết quả, sai văn bản, hết hiệu lực…).",
+              ],
+              fail: 'Chấm "đủ" khi chunk chỉ khớp từ khóa nhưng không trả lời câu hỏi.',
+              metric:
+                "Độ khớp giữa verdict và việc golden chunk có mặt hay không.",
+            },
+          },
+          {
+            id: "d1",
+            k: "dec",
+            x: 620,
+            y: 230,
+            w: 150,
+            h: 76,
+            l: "Context đủ?",
+            tip: "Mọi khía cạnh đều có chunk trả lời trực tiếp?",
+            d: {
+              role: "Điều kiện rẽ nhánh, đọc từ verdict của Retriever.",
+              how: [
+                "Đủ → Generator, chế độ trả lời đầy đủ.",
+                "Thiếu → kiểm tra còn lượt retry không.",
+              ],
+            },
+          },
+          {
+            id: "d2",
+            k: "dec",
+            x: 620,
+            y: 370,
+            w: 150,
+            h: 76,
+            l: "Còn lượt?",
+            tip: "Số vòng retry hiện tại < max N?",
+            d: {
+              role: "Chặn vòng lặp vô hạn.",
+              how: [
+                "Còn lượt → Transformer sinh query mới.",
+                "Hết lượt → Generator, chế độ trả lời một phần.",
+                "N nhỏ (2–3); đo trên eval xem vòng thứ mấy còn tăng recall.",
+              ],
+            },
+          },
+          {
+            id: "trans",
+            k: "agent",
+            x: 340,
+            y: 378,
+            w: 150,
+            h: 60,
+            l: "Transformer agent",
+            tip: "Đọc lỗi của lần retrieval trước, sinh các query khác rồi trả lại Retriever.",
+            d: {
+              role: "Sửa query dựa trên lỗi cụ thể của vòng trước.",
+              in: "Khía cạnh còn thiếu + các query đã thử + lý do thiếu.",
+              out: "JSON {queries: [{aspect, text}]}, không trùng các query cũ.",
+              how: [
+                "Đổi góc: từ đồng nghĩa, thuật ngữ khác, nhắm văn bản hướng dẫn thay vì luật gốc.",
+                "Chỉ sinh query cho khía cạnh còn thiếu.",
+                "Kiểm tra trùng bằng code trước khi gửi lại Retriever.",
+              ],
+              fail: "Lặp lại query cũ với vài chữ khác → vòng lặp vô ích.",
+              metric: "Recall tăng thêm sau mỗi vòng; số vòng trung bình.",
+            },
+          },
+          {
+            id: "gen",
+            k: "agent",
+            x: 860,
+            y: 238,
+            w: 140,
+            h: 60,
+            l: "Generator",
+            tip: "Trả lời chỉ dựa trên chunk tìm được, có citation; nếu thiếu thì nói rõ.",
+            d: {
+              role: "Viết câu trả lời cuối cho các câu cần tra cứu; câu đơn giản và ngoài phạm vi không đi qua đây.",
+              in: 'Câu hỏi + chunks + mode: "full" | "partial".',
+              out: "Câu trả lời + danh sách citation [chunk_id].",
+              how: [
+                "full: trả lời đầy đủ, mỗi ý gắn citation.",
+                "partial: nói rõ không tìm được thông tin cho phần nào, chỉ nêu những gì tìm thấy kèm nguồn.",
+                "Script kiểm tra mọi citation nằm trong chunks đã đưa vào.",
+              ],
+              fail: "Bịa thêm thông tin ngoài context; trích sai điều; trả lời chắc chắn khi context chỉ có một phần.",
+              metric:
+                "Faithfulness, citation correctness, correctness, tỉ lệ nói đúng lúc là thiếu thông tin.",
+            },
+          },
+          {
+            id: "ans",
+            k: "io",
+            x: 860,
+            y: 110,
+            w: 140,
+            h: 60,
+            l: "Câu trả lời\n+ citation",
+            tip: "Trả về user: nội dung, điều kiện / ngoại lệ, nguồn ở cuối.",
+            d: {
+              role: "Đầu ra cuối cùng cho user.",
+              how: [
+                "Trả lời ngắn gọn trước.",
+                "Điều kiện, ngoại lệ, các trường hợp.",
+                "Nguồn: [1] tên văn bản, số hiệu, Điều, Khoản.",
+                "Ghi chú: không thay thế tư vấn pháp lý.",
+                "Câu đơn giản lấy reply của Coordinator, câu ngoài phạm vi lấy câu từ chối viết sẵn; cả hai không có nguồn.",
+              ],
+            },
+          },
+        ];
+        const E = [
+          {
+            f: "q",
+            t: "coord",
+            p: [
+              [130, 265],
+              [170, 265],
+            ],
+          },
+          {
+            f: "coord",
+            t: "query",
+            p: [
+              [235, 235],
+              [235, 140],
+              [340, 140],
+            ],
+            l: "Cần tra cứu",
+            lx: 235,
+            ly: 188,
+          },
+          {
+            f: "coord",
+            t: "ans",
+            p: [
+              [235, 295],
+              [235, 500],
+              [1025, 500],
+              [1025, 140],
+              [1000, 140],
+            ],
+            l: "Đơn giản / ngoài phạm vi",
+            lx: 600,
+            ly: 500,
+          },
+          {
+            f: "know",
+            t: "query",
+            p: [
+              [415, 66],
+              [415, 110],
+            ],
+          },
+          {
+            f: "query",
+            t: "retr",
+            p: [
+              [490, 140],
+              [620, 140],
+            ],
+          },
+          {
+            f: "search",
+            t: "retr",
+            p: [
+              [695, 74],
+              [695, 110],
+            ],
+            both: 1,
+          },
+          {
+            f: "retr",
+            t: "d1",
+            p: [
+              [695, 170],
+              [695, 230],
+            ],
+          },
+          {
+            f: "d1",
+            t: "gen",
+            p: [
+              [770, 268],
+              [860, 268],
+            ],
+            l: "Đủ",
+            lx: 815,
+            ly: 268,
+          },
+          {
+            f: "d1",
+            t: "d2",
+            p: [
+              [695, 306],
+              [695, 370],
+            ],
+            l: "Thiếu",
+            lx: 695,
+            ly: 338,
+          },
+          {
+            f: "d2",
+            t: "trans",
+            p: [
+              [620, 408],
+              [490, 408],
+            ],
+            l: "Còn",
+            lx: 555,
+            ly: 408,
+          },
+          {
+            f: "trans",
+            t: "retr",
+            p: [
+              [415, 378],
+              [415, 200],
+              [660, 200],
+              [660, 170],
+            ],
+            l: "Query mới",
+            lx: 537,
+            ly: 200,
+          },
+          {
+            f: "d2",
+            t: "gen",
+            p: [
+              [770, 408],
+              [900, 408],
+              [900, 298],
+            ],
+            l: "Hết lượt",
+            lx: 835,
+            ly: 408,
+          },
+          {
+            f: "gen",
+            t: "ans",
+            p: [
+              [930, 238],
+              [930, 170],
+            ],
+          },
+        ];
+        const ck = (u, v) =>
+          [0, 1].map(
+            (i) =>
+              v[i] +
+              Math.sign(u[i] - v[i]) * Math.min(8, Math.abs(u[i] - v[i]) / 2),
+          );
+        const path = (p) =>
+          p
+            .map((q, i) =>
+              !i
+                ? "M" + q
+                : i === p.length - 1
+                  ? "L" + q
+                  : `L${ck(p[i - 1], q)} Q${q} ${ck(p[i + 1], q)}`,
+            )
+            .join(" ");
+        function shape(n) {
+          const s = ST[n.k],
+            a = `class="sh" fill="${s.f}" stroke="${s.s}" stroke-width="2"`,
+            { x, y, w, h } = n;
+          if (s.shape === "rhombus")
+            return `<polygon ${a} points="${x + w / 2},${y} ${x + w},${y + h / 2} ${x + w / 2},${y + h} ${x},${y + h / 2}"/>`;
+          if (s.shape === "cyl") {
+            const e = 10;
+            return `<path ${a} d="M${x},${y + e} L${x},${y + h - e} A${w / 2},${e} 0 0 0 ${x + w},${y + h - e} L${x + w},${y + e} Z"/><ellipse ${a} cx="${x + w / 2}" cy="${y + e}" rx="${w / 2}" ry="${e}"/>`;
+          }
+          if (s.shape === "note") {
+            const c = 14;
+            return `<path ${a} d="M${x},${y} H${x + w - c} L${x + w},${y + c} V${y + h} H${x} Z"/><path fill="none" stroke="${s.s}" stroke-width="2" d="M${x + w - c},${y} V${y + c} H${x + w}"/>`;
+          }
+          return `<rect ${a} x="${x}" y="${y}" width="${w}" height="${h}" rx="6"/>`;
+        }
+        function label(n) {
+          const ls = n.l.split("\n"),
+            cx = n.x + n.w / 2,
+            cy = n.y + n.h / 2 + (n.k === "store" ? 6 : 0);
+          return `<text x="${cx}" y="${cy - (ls.length - 1) * 8 + 5}" text-anchor="middle" font-size="14" font-weight="700" fill="#000">${ls.map((t, i) => `<tspan x="${cx}" dy="${i ? 16 : 0}">${esc(t)}</tspan>`).join("")}</text>`;
+        }
+        function svg() {
+          const edges = E.map((e) => {
+            let s = `<path d="${path(e.p)}" fill="none" stroke="#555" stroke-width="1.5" stroke-dasharray="8 6" marker-end="url(#ar)" ${e.both ? 'marker-start="url(#ar)"' : ""}/>`;
+            if (e.l) {
+              const w = e.l.length * 6.6 + 10;
+              s += `<rect x="${e.lx - w / 2}" y="${e.ly - 9}" width="${w}" height="18" fill="#fff"/><text x="${e.lx}" y="${e.ly + 4}" text-anchor="middle" font-size="12" fill="#333">${esc(e.l)}</text>`;
+            }
+            return s;
+          }).join("");
+          const nodes = N.map(
+            (n) =>
+              `<g class="nd" tabindex="0" role="button" aria-label="${esc(n.l.replace("\n", " "))}" data-n="${n.id}">${shape(n)}${label(n)}</g>`,
+          ).join("");
+          return `<svg viewBox="0 0 1040 520" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11" fill="none" stroke="#555" stroke-width="1.5"/></marker></defs>${edges}${nodes}</svg>`;
+        }
+        function diagramHTML() {
+          return `<div class="dg" id="dg"><div class="sc">${svg()}</div><div class="tip" id="tip" hidden></div>
+ <div class="dgbar"><button class="btn" id="dxBtn">Copy sang draw.io</button></div>
+ <div class="detail" id="detail"><p class="lead" style="margin:0">Bấm vào một khối trong sơ đồ để xem bên trong cần những gì.</p></div></div>`;
+        }
+        function detailHTML(n) {
+          const d = n.d,
+            row = (k, v) =>
+              v
+                ? `<dt>${k}</dt><dd>${Array.isArray(v) ? "<ul>" + v.map((x) => `<li>${x}</li>`).join("") + "</ul>" : v}</dd>`
+                : "";
+          return `<h3>${esc(n.l.replace("\n", " "))}</h3><p class="lead">${d.role}</p><dl>${row("Input", d.in)}${row("Output", d.out)}${row("Cách hoạt động", d.how)}${row("Lỗi hay gặp", d.fail)}${row("Metric (tab Eval)", d.metric)}</dl>`;
+        }
+        function drawioXML() {
+          const a = (s) =>
+            String(s)
+              .replace(/&/g, "&amp;")
+              .replace(/"/g, "&quot;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+              .replace(/\n/g, "&#10;");
+          let c = '<mxCell id="0"/><mxCell id="1" parent="0"/>';
+          N.forEach((n) => {
+            c += `<UserObject label="${a("<b>" + n.l.replace("\n", "<br>") + "</b>")}" tooltip="${a(n.tip)}" id="${n.id}"><mxCell style="${ST[n.k].dx}fillColor=${ST[n.k].f};strokeColor=${ST[n.k].s};" vertex="1" parent="1"><mxGeometry x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" as="geometry"/></mxCell></UserObject>`;
+          });
+          // draw.io puts an edge label at x in [-1, 1] along the whole path (0 = middle), so map (lx, ly) onto it
+          const lp = (e) => {
+            let L = 0,
+              d = 0;
+            for (let i = 1; i < e.p.length; i++) {
+              const a = e.p[i - 1],
+                b = e.p[i];
+              if (
+                !d &&
+                Math.min(a[0], b[0]) <= e.lx &&
+                e.lx <= Math.max(a[0], b[0]) &&
+                Math.min(a[1], b[1]) <= e.ly &&
+                e.ly <= Math.max(a[1], b[1])
+              )
+                d = L + Math.abs(e.lx - a[0]) + Math.abs(e.ly - a[1]);
+              L += Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]);
+            }
+            return ((2 * d) / L - 1).toFixed(3);
+          };
+          E.forEach((e, i) => {
+            const pts = e.p
+              .slice(1, -1)
+              .map((q) => `<mxPoint x="${q[0]}" y="${q[1]}"/>`)
+              .join("");
+            c += `<mxCell id="e${i}" value="${a(e.l ? "&nbsp;" + e.l + "&nbsp;" : "")}" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;dashed=1;dashPattern=8 6;endSize=10;endArrow=open;${e.both ? "startArrow=open;startSize=10;" : ""}strokeWidth=1.5;strokeColor=#555555;fontFamily=Helvetica;fontSize=12;fontColor=#333333;labelBackgroundColor=#ffffff;spacing=0;" edge="1" parent="1" source="${e.f}" target="${e.t}"><mxGeometry relative="1"${e.l ? ` x="${lp(e)}"` : ""} as="geometry">${pts ? '<Array as="points">' + pts + "</Array>" : ""}</mxGeometry></mxCell>`;
+          });
+          return `<mxfile host="app.diagrams.net"><diagram name="RAG multi-agent" id="rag"><mxGraphModel grid="1" gridSize="10" guides="1" page="1" pageWidth="1000" pageHeight="560"><root>${c}</root></mxGraphModel></diagram></mxfile>`;
+        }
+        function bindDiagram() {
+          const dg = document.getElementById("dg");
+          if (!dg) return;
+          const tip = document.getElementById("tip"),
+            det = document.getElementById("detail");
+          const show = (g, ev) => {
+            const n = N.find((x) => x.id === g.dataset.n);
+            tip.innerHTML = `<b>${esc(n.l.replace("\n", " "))}</b><br>${esc(n.tip)}`;
+            tip.hidden = false;
+            const r = dg.getBoundingClientRect(),
+              b = g.getBoundingClientRect();
+            let x = (ev && ev.clientX ? ev.clientX : b.right) - r.left + 12,
+              y = (ev && ev.clientY ? ev.clientY : b.top) - r.top + 12;
+            if (x + 270 > r.width) x = Math.max(4, x - 290);
+            tip.style.left = x + "px";
+            tip.style.top = y + "px";
+          };
+          const pick = (g) => {
+            dg.querySelectorAll(".nd.sel").forEach((s) =>
+              s.classList.remove("sel"),
+            );
+            g.classList.add("sel");
+            det.innerHTML = detailHTML(N.find((x) => x.id === g.dataset.n));
+          };
+          dg.querySelectorAll(".nd").forEach((g) => {
+            g.addEventListener("mousemove", (e) => show(g, e));
+            g.addEventListener("mouseleave", () => (tip.hidden = true));
+            g.addEventListener("focus", () => show(g));
+            g.addEventListener("blur", () => (tip.hidden = true));
+            g.addEventListener("click", () => pick(g));
+            g.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                pick(g);
+              }
+            });
+          });
+          document.getElementById("dxBtn").addEventListener("click", () => {
+            const x = drawioXML(),
+              done = (ok) => {
+                det.innerHTML = ok
+                  ? '<p class="lead" style="margin:0">Đã copy XML. Mở draw.io → Extras › Edit Diagram → dán đè nội dung → OK. Các khối giữ nguyên màu, tooltip và đường nối.</p>'
+                  : '<p class="lead">Không copy tự động được. Copy đoạn dưới, rồi trong draw.io: Extras › Edit Diagram → dán → OK.</p><textarea style="width:100%;min-height:120px;font:12px monospace" readonly>' +
+                    esc(x) +
+                    "</textarea>";
+              };
+            try {
+              navigator.clipboard.writeText(x).then(
+                () => done(1),
+                () => done(0),
+              );
+            } catch (e) {
+              done(0);
+            }
+          });
+        }
+
+        const CO = 0.866,
+          SI = 0.5,
+          OX = 245,
+          OY = 325,
+          SW = 1360,
+          SH = 700;
+        // isometric: world x runs right-down, y runs left-down, z up
+        const P = (x, y, z = 0) => [(x - y) * CO, (x + y) * SI - z];
+        const xy = (x, y, z) => P(x, y, z).map((v) => v.toFixed(1));
+        const pts = (a) => a.map((p) => xy(...p).join(",")).join(" ");
+        const shade = (c, f) =>
+          "#" +
+          c
+            .slice(1)
+            .match(/../g)
+            .map((h) =>
+              Math.round(parseInt(h, 16) * f)
+                .toString(16)
+                .padStart(2, "0"),
+            )
+            .join("");
+        // CSS transforms of left face, right face, top of a box whose back corner is at local 0,0
+        const faces = (fx, fy, h) => [
+          `matrix(${CO},${SI},0,1,${-fy * CO},${fy * SI}) scaleY(${h})`,
+          `matrix(${CO},${-SI},0,1,${(fx - fy) * CO},${(fx + fy) * SI}) scaleY(${h})`,
+          `translateY(${-h}px)`,
+        ];
+        const box3 = (fx, fy, h, c, top = "") => {
+          const [l, r, t] = faces(fx, fy, h),
+            st = shade(c, 0.72);
+          return `<rect width="${fx}" height="1" y="-1" fill="${shade(c, 0.9)}" stroke="${st}" style="transform:${l}"/><rect width="${fy}" height="1" y="-1" fill="${shade(c, 0.8)}" stroke="${st}" style="transform:${r}"/><g style="transform:${t}"><polygon points="${pts([[0, 0], [fx, 0], [fx, fy], [0, fy]])}" fill="${c}" stroke="${st}"/>${top}</g>`;
+        };
+        // 44 x 44 icons laid flat on a block's top face; a block glyph that is not a key here is drawn as text
+        const ICON = {
+          robot:
+            '<path d="M8 19H4v7h4M36 19h4v7h-4M22 12V7"/><circle cx="22" cy="5" r="2.5"/><rect x="8" y="12" width="28" height="22" rx="5"/><circle cx="16" cy="21" r="3" fill="#3a3a3a"/><circle cx="28" cy="21" r="3" fill="#3a3a3a"/><path d="M16 28h12"/>',
+          ask: '<path d="M5 7h34v22H19l-9 8v-8H5z"/><text class="ic" x="22" y="18">?</text>',
+          answer: '<path d="M5 7h34v22H19l-9 8v-8H5z"/><path d="M11 13h22M11 18h22M11 23h14"/>',
+          book: '<path d="M4 10c7-4 13-4 18 1 5-5 11-5 18-1v25c-7-4-13-4-18 1-5-5-11-5-18-1z"/><path d="M22 11v25"/>',
+          db: '<path d="M9 10v24c0 3 6 5 13 5s13-2 13-5V10"/><path d="M9 22c0 3 6 5 13 5s13-2 13-5"/><ellipse cx="22" cy="10" rx="13" ry="5"/>',
+          check: '<path d="M22 3l19 19-19 19L3 22z"/><text class="ic" x="22" y="22">?</text>',
+        };
+        const flat = (x, y, z, t, cls, a = "") =>
+          `<text class="${cls}" transform="matrix(${CO},${SI},${-CO},${SI},${xy(x, y, z)})"${a}>${t}</text>`;
+        const DOCS = {
+          Đ46: { c: "#f4a6a6", bm: [1, 12.4], vec: [2, 0.84], rr: 3.6 },
+          Đ35: { c: "#f9c78b", bm: [2, 9.8], rr: 3.1 },
+          Đ47: { c: "#a3d69e", bm: [3, 8.1], vec: [1, 0.86], rr: 2.2 },
+          Đ36: { c: "#9cc3f0", vec: [3, 0.79], rr: 1.4 },
+        };
+        const NAMES = Object.keys(DOCS);
+        const rrf = (d) =>
+          ["bm", "vec"].reduce((s, k) => s + (d[k] ? 1 / (60 + d[k][0]) : 0), 0);
+        const RRF = [...NAMES].sort((a, b) => rrf(DOCS[b]) - rrf(DOCS[a]));
+        const RR = [...NAMES].sort((a, b) => DOCS[b].rr - DOCS[a].rr);
+        const BW = 110,
+          BH = 40,
+          CH = 28;
+        // world center x, y, label, color, glyph on top, steps it glows
+        const BL = [
+          [0, 0, "Query", "#ece0fc", "ask", "2"],
+          [0, -170, "Full-text BM25", "#ffffff", "abc", "3-4"],
+          [170, 0, "Vector", "#dae8fc", "[ … ]", "5-6"],
+          [340, -340, "RRF", "#f7c85a", "Σ", "8"],
+          [100, -540, "Semantic ranker", "#dae8fc", "0–4", "9"],
+          [620, -540, "Retriever agent", "#f7c85a", "robot", "10"],
+        ];
+        const SP = 44;
+        // world center x, y, slots
+        const PL = { bm: [0, -340, 3], vec: [340, 0, 3], m: [340, -540, 4] };
+        const plat = (k) => {
+          const [cx, cy, n] = PL[k];
+          return [cx - (n * SP + 16) / 2, cy - 40, n * SP + 16];
+        };
+        const slot = (k, i) => {
+          const [x0, y0] = plat(k);
+          return [x0 + 8 + (SP - CH) / 2 + i * SP, y0 + 10];
+        };
+        // floor connectors between block centers: x1, y1, x2, y2, steps they run
+        const CN = [
+          [0, 0, 0, -170, "1,3"],
+          [0, -170, 0, -340, "1,4"],
+          [0, 0, 170, 0, "1,5"],
+          [170, 0, 170, 190, "1,5"],
+          [320, 190, 320, 0, "1,6"],
+          [0, -340, 340, -340, "1,8"],
+          [340, 0, 340, -340, "1,8"],
+          [340, -340, 340, -540, "1,8"],
+          [100, -540, 340, -540, "1,9"],
+          [340, -540, 620, -540, "1,10"],
+        ];
+        const RC = { TNCN: "#dcdcdc", TT111: "#c9b8f2" };
+        const col = (d) => RC[d] || DOCS[d].c;
+        const dc = (d) => `<i class="dc" style="background:${col(d)}">${d}</i>`;
+        const TOKS = "người lao động nghỉ việc có được trợ cấp không".split(" ");
+        // 0 rare, 1 medium, 2 common, 3 near-meaningless
+        const KIND = [2, 2, 2, 1, 1, 3, 3, 0, 0, 3];
+        const KC = ["#ef8fb7", "#c3aef0", "#ddd5ce", "#f6f2ee"];
+        // BM25 contribution of each looked-up token to each chunk; per chunk they sum to DOCS[d].bm
+        const POST = {
+          động: { Đ35: 0.8, Đ46: 0.6, Đ47: 0.5, Đ36: 0.4 },
+          nghỉ: { Đ35: 4.6, Đ46: 2.8 },
+          việc: { Đ35: 4.4, Đ46: 2.2, Đ47: 1.0 },
+          trợ: { Đ46: 3.4, Đ47: 3.3 },
+          cấp: { Đ46: 3.4, Đ47: 3.3 },
+        };
+        const tokAt = (i) => [-140, 17 - i * 32];
+        const postAt = (t, j) => {
+          const [tx, ty] = tokAt(TOKS.indexOf(t));
+          return [tx - 8 - CH - j * 34, ty - 1];
+        };
+        // vector space on the floor: back corner x, y, size x, y; distance to the query stands for 1 - similarity
+        const MAP = [100, 95, 280, 210];
+        const Q = [240, 200];
+        const VP = {
+          Đ47: [200, 176, 0.86],
+          Đ46: [291, 227, 0.84],
+          Đ36: [216, 274, 0.79],
+          Đ35: [336, 136, 0.74],
+        };
+        // steps 7-10: rank slabs, RRF stacks, rerank towers
+        const later = (d, l, n) => {
+          const x = DOCS[d],
+            [r, v] = x[l],
+            dup = l === "vec" && !!x.bm,
+            o = (n >= 9 ? RR : RRF).indexOf(d);
+          if (n === 7) return { p: slot(l, r - 1), z: 8, h: 10, on: true, lab: v, x: true };
+          if (n === 8)
+            return {
+              p: slot("m", o),
+              z: 8 + (dup ? 600 / (60 + x.bm[0]) : 0),
+              h: 600 / (60 + r),
+              on: true,
+              lab: l === "bm" && x.vec ? "" : rrf(x).toFixed(4),
+            };
+          return {
+            p: slot("m", o),
+            z: 8,
+            h: dup ? 2 : x.rr * 15,
+            on: !dup,
+            lab: dup ? "" : x.rr,
+            cut: n === 10 && o > 2,
+          };
+        };
+        const docTop = (d) => flat(CH / 2, CH / 2, 0, d, "cl") + '<text class="sl" y="-6"></text>';
+        // everything that moves; st(n) gives back corner p, lift z, height h and flags for step n
+        const PIECES = [
+          ...TOKS.map((t, i) => ({
+            f: 50,
+            g: 26,
+            c: KC[KIND[i]],
+            top: flat(25, 13, 0, t, "tl"),
+            st: (n) => ({ p: n < 2 ? [-25, -13] : tokAt(i), h: 6, on: n >= 2, dim: n >= 3 && !POST[t] }),
+          })),
+          ...Object.entries(POST).flatMap(([t, m], ti, all) =>
+            Object.entries(m).map(([d, v], j) => {
+              const below = all.slice(0, ti).reduce((s, [, m2]) => s + (m2[d] || 0), 0),
+                bm = DOCS[d].bm;
+              return {
+                f: CH,
+                g: CH,
+                c: DOCS[d].c,
+                top: docTop(d) + `<text class="sg" transform="matrix(${CO},${SI},0,1,${-CH * CO},${CH * SI})" x="${CH / 2}" y="10">${t}</text>`,
+                st: (n) =>
+                  n <= 3
+                    ? { p: n < 3 ? [-14, -184] : postAt(t, j), h: 8, on: n === 3 }
+                    : n <= 6 && bm
+                      ? { p: slot("bm", bm[0] - 1), z: 8 + below * 5, h: v * 5, on: true, seg: true, lb: v * 5 >= 12 }
+                      : { p: bm ? slot("bm", bm[0] - 1) : postAt(t, j), z: 8, h: 1, on: false },
+              };
+            }),
+          ),
+          ...NAMES.filter((d) => DOCS[d].bm).map((d) => ({
+            f: CH,
+            g: CH,
+            c: DOCS[d].c,
+            top: docTop(d),
+            st: (n) =>
+              n < 7
+                ? { p: slot("bm", DOCS[d].bm[0] - 1), z: 8 + DOCS[d].bm[1] * 5, h: 6, on: n >= 4, lab: DOCS[d].bm[1] }
+                : later(d, "bm", n),
+          })),
+          ...NAMES.filter((d) => DOCS[d].vec).map((d) => ({
+            f: CH,
+            g: CH,
+            c: DOCS[d].c,
+            top: docTop(d),
+            st: (n) =>
+              n <= 5
+                ? { p: [VP[d][0] - CH / 2, VP[d][1] - CH / 2], z: 4, h: 12, on: n === 5 }
+                : n === 6
+                  ? { p: slot("vec", DOCS[d].vec[0] - 1), z: 8, h: 12 + DOCS[d].vec[1] * 48, on: true, lab: DOCS[d].vec[1] }
+                  : later(d, "vec", n),
+          })),
+          {
+            f: 18,
+            g: 18,
+            c: "#ece0fc",
+            top: "",
+            st: (n) => ({ p: n < 5 ? [161, -9] : [Q[0] - 9, Q[1] - 9], z: n < 5 ? 0 : 4, h: 18, on: n >= 5 }),
+          },
+        ];
+        const legend =
+          '<div class="lg">' +
+          ["từ hiếm", "vừa", "phổ biến", "gần như vô nghĩa"]
+            .map((t, k) => `<span><i style="background:${KC[k]}"></i>${t}</span>`)
+            .join("") +
+          "</div>";
+        const STEPS = [
+          {
+            n: "Tổng quan",
+            tag: "Tổng quan",
+            cam: [-OX, -OY, SW, SH],
+            h: "Một câu hỏi, hai đường tìm",
+            p: `<p class="qt">“người lao động nghỉ việc có được trợ cấp không”</p><p>Full-text so <b>chữ</b>, vector so <b>nghĩa</b>, chạy song song trong một request. Hai danh sách gộp bằng RRF, semantic ranker xếp lại, lấy top-k.</p>`,
+          },
+          {
+            n: "Token",
+            tag: "Full-text",
+            cam: [-200, -240, 400, 320],
+            h: "Câu hỏi → token",
+            p: `<p>Analyzer cắt câu thành từng token, viết thường.</p>${legend}<p class="cap">Màu = độ hiếm của token trong cả corpus.</p>`,
+          },
+          {
+            n: "Index",
+            tag: "Full-text",
+            cam: [-240, -250, 500, 320],
+            h: "Token → các điều chứa nó",
+            p: `<p>Inverted index trả về những điều có chứa từng token.</p>${legend}<p class="cap">Token quá phổ biến (“người”, “có”…) gần như không góp điểm nên làm mờ.</p>`,
+          },
+          {
+            n: "BM25",
+            tag: "Full-text",
+            cam: [60, -340, 380, 330],
+            h: "Mỗi lần khớp góp một khối",
+            p: `<p>Khối bay về đúng điều và chồng lên nhau: token hiếm (<b>trợ</b>, <b>cấp</b>) góp khối cao, token phổ biến (<b>động</b>) góp khối mỏng. Chiều cao cột = điểm BM25.</p><p class="cap">Đ36 chỉ khớp “động” nên không vào top 3.</p>`,
+          },
+          {
+            n: "Embedding",
+            tag: "Vector",
+            cam: [-190, -20, 450, 390],
+            h: "Câu hỏi → một điểm trong không gian nghĩa",
+            p: `<p>Embedding model biến cả câu thành một vector. Mỗi chunk đã được embed sẵn lúc index, bằng đúng model đó.</p>`,
+          },
+          {
+            n: "Similarity",
+            tag: "Vector",
+            cam: [-190, 20, 600, 350],
+            h: "Gần nhau = giống nghĩa",
+            p: `<p>Đo độ giống (cosine) giữa query và từng chunk, lấy 3 chunk gần nhất. Chiều cao cột = độ giống.</p><p class="cap">Đ36 không có chữ “trợ cấp” vẫn lọt top 3 vì gần nghĩa; Đ35 nằm ngoài vòng.</p>`,
+          },
+          {
+            n: "Giữ hạng",
+            tag: "Vì sao",
+            cam: [120, -330, 380, 580],
+            h: "Bỏ điểm, giữ thứ hạng",
+            p: `<p><b>12.4</b> và <b>0.86</b> là hai thang khác nhau, không cộng thẳng được. Cột hạ bằng nhau, chỉ còn thứ hạng.</p>`,
+          },
+          {
+            n: "RRF",
+            tag: "Công thức",
+            cam: [380, -280, 540, 380],
+            h: "Cộng điểm theo hạng",
+            p: `<p><code>RRF = Σ 1 / (60 + hạng)</code></p><table class="rt"><tr><th></th><th>Full-text</th><th>Vector</th><th>RRF</th></tr>${RRF.map((d) => {
+              const x = DOCS[d];
+              return `<tr><td>${dc(d)}</td><td>${x.bm ? x.bm[0] : "–"}</td><td>${x.vec ? x.vec[0] : "–"}</td><td>${rrf(x).toFixed(4)}</td></tr>`;
+            }).join("")}</table><p class="cap">Có ở cả hai danh sách → chồng hai khối → lên đầu.</p>`,
+          },
+          {
+            n: "Rerank",
+            tag: "Xếp lại",
+            cam: [440, -330, 460, 330],
+            h: "Semantic ranker đọc kỹ, chấm 0–4",
+            p: `<div class="ro"><span>RRF</span>${RRF.map(dc).join("")}</div><div class="ro"><span>Rerank</span>${RR.map(dc).join("")}</div><p class="cap">Đ47 nói về mất việc do cơ cấu, không phải tự nghỉ → tụt. Đ35 đúng tình huống → lên.</p>`,
+          },
+          {
+            n: "Top-k",
+            tag: "Kết quả",
+            cam: [620, -260, 500, 380],
+            h: "Top 3 sang Retriever agent",
+            p: `<p>Đ36 bị cắt. Chọn k bằng Recall@k ở tab Eval.</p>`,
+          },
+        ];
+        // RAG trace: aspect A (trợ cấp) found in round 1, aspect B (thuế) only after the Transformer retry
+        const AC = ["#ffd9e4", "#d6e9ff"];
+        const ALG = `<div class="lg"><span><i style="background:${AC[0]}"></i>A · Được trợ cấp thôi việc bao nhiêu?</span><span><i style="background:${AC[1]}"></i>B · Trợ cấp đó có bị tính thuế TNCN?</span></div>`;
+        const RBL = [
+          [-200, -140, "Câu hỏi", "#ece0fc", "ask", "2,10"],
+          [0, -140, "Coordinator", "#fde0c2", "robot", "2,10"],
+          [-200, -400, "Domain\nknowledge", "#f2f2f2", "book", "3"],
+          [0, -400, "Query agent", "#d5efcd", "robot", "3"],
+          [200, -400, "Retriever agent", "#f7c85a", "robot", "4,7"],
+          [200, -600, "Azure AI Search", "#f2f2f2", "db", "4,7"],
+          [400, -400, "Context đủ?", "#c9efe7", "check", "5,7"],
+          [400, -140, "Còn lượt?", "#c9efe7", "check", "6"],
+          [200, -140, "Transformer", "#f9d3e3", "robot", "6,7"],
+          [600, -400, "Generator", "#d6e6ff", "robot", "8"],
+          [600, -600, "Câu trả lời", "#ece0fc", "answer", "9,10"],
+        ];
+        // x1, y1, x2, y2, steps, label, where along the lane the label sits clear of every block
+        const RCN = [
+          [-200, -140, 0, -140, "1,2,10"],
+          [0, -140, 0, -400, "1-3", "Cần tra cứu", 0.575],
+          [-200, -400, 0, -400, "1,3"],
+          [0, -400, 200, -400, "1,4"],
+          [200, -400, 200, -600, "1,4,7"],
+          [200, -600, 200, -765, "1,4,7"],
+          [200, -765, 270, -765, "1,4,7"],
+          [200, -400, 400, -400, "1,5,7"],
+          [400, -400, 400, -140, "1,5,6", "Thiếu", 0.425],
+          [400, -140, 200, -140, "1,6", "Còn", 0.6],
+          [200, -140, 200, -400, "1,7", "Query mới", 0.6],
+          [400, -400, 600, -400, "1,7,8", "Đủ", 0.4],
+          [600, -400, 600, -600, "1,9"],
+          [400, -140, 600, -140, "1", "Hết lượt", 0.7],
+          [600, -140, 600, -400, "1"],
+          [0, -140, 0, -20, "1,10"],
+          [0, -20, 700, -20, "1,10", "Đơn giản / ngoài phạm vi", 0.5],
+          [700, -20, 700, -600, "1,10"],
+          [700, -600, 600, -600, "1,10"],
+        ];
+        // context board: back corner x, y, size x, y
+        const BD = [270, -830, 240, 130];
+        const cell = (r, j) => [350 + j * 40, -809 + r * 60];
+        // three chips in a row on top of the block centered at 600, cy
+        const out = (cy, j) => [550 + j * 36, cy - 14];
+        // keyframes: a piece keeps the state of the last entry whose step <= n
+        const kf = (ks) => (n) => ({ on: true, ...ks.filter(([s]) => s <= n).pop()[1] });
+        const tile = (t, c, f, ks) => {
+          const k = kf(ks);
+          return { f, g: 24, c, top: flat(f / 2, 12, 0, t, "tl"), st: (n) => ({ h: 6, z: BH + 10, ...k(n) }) };
+        };
+        const chunk = (d, ks) => {
+          const k = kf([[1, { p: [186, -614], z: BH, on: false }], ...ks]);
+          return { f: CH, g: CH, c: col(d), top: docTop(d), st: (n) => ({ h: 10, z: 8, ...k(n) }) };
+        };
+        const [S1, S2, T1, T2] = [[140, -640], [140, -596], [140, -180], [140, -136]];
+        const RPIECES = [
+          tile("trợ cấp? thuế TNCN?", "#ece0fc", 130, [
+            [1, { p: [-265, -152] }],
+            [2, { p: [-65, -152] }],
+            [3, { p: [-65, -412], on: false }],
+          ]),
+          tile("nghỉ việc → chấm dứt HĐ", "#f2f2f2", 165, [
+            [1, { p: [-282, -412], on: false }],
+            [3, { p: [-282, -412] }],
+            [4, { p: [-282, -412], on: false }],
+          ]),
+          tile("trợ cấp thôi việc", AC[0], 120, [
+            [1, { p: [-60, -428], on: false }],
+            [3, { p: [-60, -440] }],
+            [4, { p: S1 }],
+            [5, { p: S1, dim: true }],
+            [6, { p: S1, on: false }],
+          ]),
+          tile("thuế TNCN trợ cấp", AC[1], 120, [
+            [1, { p: [-60, -400], on: false }],
+            [3, { p: [-60, -396] }],
+            [4, { p: S2 }],
+            [5, { p: S2, dim: true }],
+            [6, { p: T1, x: true }],
+            [7, { p: T1, on: false }],
+          ]),
+          tile("thông tư thuế TNCN", AC[1], 120, [
+            [1, { p: T2, on: false }],
+            [6, { p: T2 }],
+            [7, { p: [140, -618] }],
+            [8, { p: [140, -618], on: false }],
+          ]),
+          // chunk, board row, board column, step it arrives, slot on Generator and answer
+          ...[
+            ["Đ46", 0, 0, 4, 0],
+            ["Đ35", 0, 1, 4, 1],
+            ["TT111", 1, 0, 7, 2],
+          ].map(([d, r, j, born, k]) =>
+            chunk(d, [
+              [born, { p: cell(r, j) }],
+              [8, { p: out(-400, k), z: BH }],
+              [9, { p: out(-600, k), z: BH }],
+              [10, { p: out(-600, k), z: BH, on: false }],
+            ]),
+          ),
+          chunk("Đ47", [[4, { p: cell(0, 2) }], [5, { p: cell(0, 2), dim: true }], [10, { p: cell(0, 2), on: false }]]),
+          chunk("TNCN", [[4, { p: cell(1, 0) }], [5, { p: cell(1, 0), dim: true }], [7, { p: cell(1, 0), on: false }]]),
+          // shortcut: a greeting gets its reply from the Coordinator
+          tile("chào bạn", "#ece0fc", 110, [
+            [1, { p: [-255, -152], on: false }],
+            [10, { p: [-55, -152] }],
+          ]),
+          tile("chào bạn, cần hỏi gì?", "#ece0fc", 130, [
+            [1, { p: [-65, -152], on: false }],
+            [10, { p: [535, -612] }],
+          ]),
+        ];
+        const RSTEPS = [
+          {
+            n: "Tổng quan",
+            tag: "Tổng quan",
+            cam: [-120, -420, 1290, 790],
+            h: "Một câu hỏi đi qua các agent",
+            p: `<p class="qt">“Tôi nghỉ việc thì được trợ cấp thôi việc bao nhiêu? Khoản trợ cấp đó có bị tính thuế thu nhập cá nhân không?”</p><p>Câu cần tra cứu đi hết luồng (bước 2–9). Câu chào hỏi đi đường tắt từ Coordinator ra thẳng câu trả lời (bước 10).</p>`,
+          },
+          {
+            n: "Coordinator",
+            tag: "Phân loại",
+            cam: [-120, -310, 460, 340],
+            h: "Cần tra cứu luật",
+            p: `<p>Câu có nội dung pháp lý → <code>route: "retrieve"</code>, sang Query agent.</p><p class="cap">Câu chào hỏi và câu ngoài phạm vi đi đường tắt phía trước, xem bước 10.</p>`,
+          },
+          {
+            n: "Query agent",
+            tag: "Tách ý",
+            cam: [40, -430, 480, 330],
+            h: "Hai khía cạnh, mỗi khía cạnh một query",
+            p: `${ALG}<p>Domain knowledge đổi từ đời thường sang thuật ngữ luật: <b>nghỉ việc → đơn phương chấm dứt HĐ</b>.</p>`,
+          },
+          {
+            n: "Retriever",
+            tag: "Tìm",
+            cam: [410, -330, 780, 400],
+            h: "Chạy từng query qua Search",
+            p: `<p>Mỗi query đi qua hybrid search (xem tab Search). Chunk trả về được xếp theo khía cạnh.</p>`,
+          },
+          {
+            n: "Đủ chưa?",
+            tag: "Kiểm tra",
+            cam: [580, -310, 600, 380],
+            h: "Khía cạnh nào có chunk trả lời trực tiếp?",
+            p: `${ALG}<p><b>A ✓</b> ${dc("Đ46")} nêu mức trợ cấp, ${dc("Đ35")} nêu điều kiện nghỉ việc đúng luật.</p><p><b>B ✗</b> ${dc("TNCN")} chỉ nói chung về thu nhập chịu thuế, không nhắc tới trợ cấp thôi việc → <b>Thiếu</b>.</p>`,
+          },
+          {
+            n: "Transformer",
+            tag: "Thử lại",
+            cam: [180, -210, 640, 420],
+            h: "Còn lượt → viết lại query cho B",
+            p: `<p>Chỉ sinh query cho khía cạnh còn thiếu, đổi góc sang văn bản hướng dẫn, không lặp query cũ.</p><p class="cap">Hết lượt → Generator trả lời phần đã có và nói rõ phần còn thiếu.</p>`,
+          },
+          {
+            n: "Tìm lại",
+            tag: "Tìm",
+            cam: [180, -320, 1000, 430],
+            h: "Query mới tìm ra văn bản hướng dẫn",
+            p: `<p>${dc("TT111")} trả lời trực tiếp khía cạnh B → mọi khía cạnh đều đủ.</p>`,
+          },
+          {
+            n: "Generator",
+            tag: "Viết",
+            cam: [700, -300, 480, 470],
+            h: "Chỉ viết từ chunk được đưa vào",
+            p: `<p>Nhận câu hỏi và ${dc("Đ46")} ${dc("Đ35")} ${dc("TT111")}, mỗi ý gắn một citation.</p><p class="cap">${dc("Đ47")} nói về mất việc làm nên không dùng.</p>`,
+          },
+          {
+            n: "Câu trả lời",
+            tag: "Kết quả",
+            cam: [740, -170, 440, 360],
+            h: "Câu trả lời kèm citation",
+            p: `<p class="qt">Bạn được trợ cấp thôi việc nửa tháng lương cho mỗi năm làm việc ${dc("Đ46")}, nếu nghỉ việc đúng quy định ${dc("Đ35")}. Khoản trợ cấp này không bị tính thuế thu nhập cá nhân ${dc("TT111")}.</p><p class="cap">Script kiểm tra: cả 3 citation đều nằm trong các chunk đã đưa vào.</p>`,
+          },
+          {
+            n: "Đường tắt",
+            tag: "Câu đơn giản",
+            cam: [-120, -420, 1290, 790],
+            h: "Câu chào hỏi không cần đi hết luồng",
+            p: `<p class="qt">“Chào bạn”</p><p>Coordinator trả <code>route: "simple"</code> kèm luôn câu trả lời ngắn, về thẳng user. Không gọi Query agent, Retriever hay Generator.</p><p class="cap">Câu ngoài phạm vi (vd hỏi công thức nấu ăn): trả câu từ chối viết sẵn, không gọi LLM.</p>`,
+          },
+        ];
+        const SC = {
+          search: {
+            label: "Minh họa hybrid search",
+            note: "Điểm BM25, vector và semantic chỉ để minh họa; điểm RRF tính đúng công thức. Bản draw.io và PNG cho report vẫn nằm trong thư mục figures.",
+            lanes: CN,
+            blocks: BL,
+            steps: STEPS,
+            pieces: PIECES,
+            at: 0,
+          },
+          rag: {
+            label: "Minh họa một câu hỏi đi qua các agent",
+            note: "Một lượt chạy minh họa, nội dung chunk và câu trả lời đã rút gọn. Input, output và lỗi hay gặp của từng agent ở sơ đồ bên dưới.",
+            lanes: RCN,
+            blocks: RBL,
+            steps: RSTEPS,
+            pieces: RPIECES,
+            at: 0,
+          },
+        };
+        // "2-" = step 2 onward, "1,3" = steps 1 and 3
+        const inSteps = (v, n) =>
+          v.split(",").some((r) => {
+            const [a, b = a] = r.split("-");
+            return n >= +a && n <= (b === "" ? 99 : +b);
+          });
+
+        // extra = [depth, markup] pairs drawn among the blocks in depth order
+        function sceneHTML(id, extra) {
+          const sc = SC[id];
+          const lanes = sc.lanes.map(([x1, y1, x2, y2, hot]) => {
+            const d = `M${xy(x1, y1)} L${xy(x2, y2)}`;
+            return `<path class="cn" d="${d}"/><path class="cf" d="${d}" data-hot="${hot}"/><circle class="pk" r="5" data-on="${hot}" style="offset-path:path('${d}')"/>`;
+          });
+          // upright pill on the lane at fraction f, drawn over the blocks; f is picked so it touches none
+          const labs = sc.lanes.map(([x1, y1, x2, y2, hot, t, f]) => {
+            if (!t) return "";
+            const w = t.length * 6.2 + 14;
+            return `<g class="ll" data-hot="${hot}" transform="translate(${xy(x1 + (x2 - x1) * f, y1 + (y2 - y1) * f)})"><rect x="${-w / 2}" y="-9" width="${w}" height="18" rx="9"/><text>${t}</text></g>`;
+          });
+          const blocks = sc.blocks.map(([cx, cy, t, c, g, hot]) => [
+            cx + cy,
+            `<g class="blk" data-hot="${hot}" transform="translate(${xy(cx - BW / 2, cy - BW / 2)})">${box3(BW, BW, BH, c, ICON[g] ? `<g class="ico" transform="matrix(${CO},${SI},${-CO},${SI},${xy(BW / 2, BW / 2)}) scale(1.6) translate(-22 -22)">${ICON[g]}</g>` : flat(BW / 2, BW / 2, 0, g, "gl"))}<text class="bl" transform="matrix(${CO},${SI},0,1,${-BW * CO},${BW * SI})">${t
+              .split("\n")
+              .map((s, i, a) => `<tspan x="${BW / 2}" y="${-BH / 2 + 5 + (i - (a.length - 1) / 2) * 14}">${s}</tspan>`)
+              .join("")}</text></g>`,
+          ]);
+          return `<div class="sv" data-sc="${id}" tabindex="0" aria-label="${sc.label}, dùng phím mũi tên để chuyển bước"><svg viewBox="0 0 ${SW} ${SH}" role="img" aria-label="${sc.label}"><defs><pattern id="iso" patternUnits="userSpaceOnUse" width="69.28" height="40"><path d="M0 0L69.28 40M69.28 0L0 40" stroke="#efe2d6" fill="none"/></pattern></defs><g class="cam"><g transform="translate(${OX} ${OY})"><rect x="-1000" y="-800" width="3400" height="1700" fill="url(#iso)"/>${lanes.join("")}${blocks
+            .concat(extra)
+            .sort((a, b) => a[0] - b[0])
+            .map((a) => a[1])
+            .join("")}${labs.join("")}<g class="chs">${sc.pieces
+            .map((pc, k) => `<g class="ch" data-k="${k}">${box3(pc.f, pc.g, 10, pc.c, pc.top)}</g>`)
+            .join("")}</g></g></g></svg>
+          <div class="svc"></div>
+          <div class="svb"><button class="btn" data-go="-1">‹ Trước</button><div class="svn">${sc.steps.map((s, i) => `<button data-i="${i}">${i + 1}. ${s.n}</button>`).join("")}</div><button class="btn" data-go="1">Tiếp ›</button></div></div>
+          <p class="intro">${sc.note} Phím ← → để chuyển bước.</p>`;
+        }
+
+        function searchHTML() {
+          const plats = Object.keys(PL).map((k) => {
+            const [x0, y0, fx] = plat(k),
+              n = PL[k][2],
+              lab = (t, on) => flat(x0, y0 + 104, 0, t, "pl", on ? ` data-on="${on}"` : "");
+            return [
+              PL[k][0] + PL[k][1],
+              `<g transform="translate(${xy(x0, y0)})">${box3(fx, 80, 8, "#f1e6dc")}</g>` +
+                [...Array(n)]
+                  .map((_, i) => flat(x0 + 8 + SP / 2 + i * SP, y0 + 62, 8, i + 1, "pn", k === "m" ? "" : ' data-hot="7"'))
+                  .join("") +
+                (k === "m"
+                  ? lab("Kết quả hybrid (RRF)", "1-8") +
+                    lab("Sau semantic ranker", "9-") +
+                    `<polygon class="br" data-on="10" points="${pts([[x0 + 4, y0 + 4, 8], [x0 + 12 + 3 * SP, y0 + 4, 8], [x0 + 12 + 3 * SP, y0 + 44, 8], [x0 + 4, y0 + 44, 8]])}"/>`
+                  : lab(k === "bm" ? "Kết quả full-text" : "Kết quả vector")),
+            ];
+          });
+          // circle of radius r lying on the map surface
+          const ell = (x, y, r, a) => {
+            const [X, Y] = xy(x, y, 4);
+            return `<ellipse cx="${X}" cy="${Y}" rx="${(r * 1.225).toFixed(1)}" ry="${(r * 0.707).toFixed(1)}" ${a}/>`;
+          };
+          const [mx, my, mw, mh] = MAP;
+          const map = [
+            mx + mw / 2 + my + mh / 2,
+            `<g transform="translate(${xy(mx, my)})">${box3(mw, mh, 4, "#eef3fa")}</g>` +
+              [[130, 120], [360, 280], [150, 290], [120, 230], [370, 170]]
+                .map(([x, y]) => ell(x, y, 6, 'fill="#d5d9e0"'))
+                .join("") +
+              ell(Q[0], Q[1], 85, 'class="ring" data-on="6"') +
+              Object.entries(VP)
+                .map(([d, [x, y, s]]) => {
+                  const [X, Y] = xy(x, y, 4);
+                  return `<path class="sim" data-on="6" d="M${xy(...Q, 4)} L${X},${Y}"/>${ell(x, y, 9, `fill="${DOCS[d].c}" stroke="#555"`)}<text class="ss" x="${+X + 14}" y="${+Y + 4}" data-on="6">${d} · ${s}</text>`;
+                })
+                .join("") +
+              flat(mx, my + mh + 22, 0, "Không gian vector", "pl") +
+              `<g data-on="5" transform="translate(${xy(...Q, 44)})">${[0.3, -0.5, 0.9, 0.2, -0.7, 0.6, -0.2, 0.8]
+                .map((v, i) => `<rect class="vb" x="${i * 8 - 32}" y="${v > 0 ? -v * 20 : 0}" width="6" height="${Math.abs(v) * 20}"/>`)
+                .join("")}<text class="ss" x="-32" y="-26">vector của câu hỏi</text></g>`,
+          ];
+          return sceneHTML("search", plats.concat([map]));
+        }
+
+        function ragHTML() {
+          const [bx, by, bw, bh] = BD;
+          return sceneHTML("rag", [
+            [
+              bx + bw / 2 + by + bh / 2,
+              `<g transform="translate(${xy(bx, by)})">${box3(bw, bh, 8, "#f1e6dc")}</g>` +
+                flat(bx, by - 6, 0, "Context theo khía cạnh", "pl") +
+                AC.map((c, r) => {
+                  const [x, y] = cell(r, 0);
+                  return `<g transform="translate(${xy(x - 66, y + 1, 8)})">${box3(26, 26, 4, c, flat(13, 13, 0, "AB"[r], "cl"))}</g>`;
+                }).join("") +
+                [
+                  ["✓", 0, "5-9", "ok"],
+                  ["✗", 1, "5-6", "no"],
+                  ["✓", 1, "7-9", "ok"],
+                ]
+                  .map(([t, r, on, c]) => flat(325, cell(r, 0)[1] + 14, 8, t, "vm " + c, ` data-on="${on}"`))
+                  .join(""),
+            ],
+            [
+              999,
+              `<g class="ll hot" data-on="6" transform="translate(${xy(400, -140, 78)})"><rect x="-56" y="-10" width="112" height="20" rx="10"/><text>vòng 1 / tối đa 2</text></g>`,
+            ],
+          ]);
+        }
+
+        function bindScene() {
+          const sv = main.querySelector(".sv");
+          if (!sv) return;
+          const sc = SC[sv.dataset.sc],
+            cam = sv.querySelector(".cam"),
+            chs = sv.querySelector(".chs");
+          const go = (i) => {
+            sc.at = Math.max(0, Math.min(sc.steps.length - 1, i));
+            const n = sc.at + 1,
+              st = sc.steps[sc.at],
+              [x, y, w, h] = st.cam,
+              s = Math.min(SW / w, SH / h);
+            cam.style.transform = `translate(${SW / 2 - (x + OX + w / 2) * s}px,${SH / 2 - (y + OY + h / 2) * s}px) scale(${s})`;
+            for (const a of ["on", "hot"])
+              sv.querySelectorAll(`[data-${a}]`).forEach((el) => {
+                const m = inSteps(el.dataset[a], n);
+                el.classList.toggle(a === "on" ? "off" : a, a === "on" ? !m : m);
+              });
+            // a step that names blocks fades the rest; the overview names none
+            sv.classList.toggle("focus", !!sv.querySelector(".blk.hot"));
+            const pos = [...chs.children].map((el) => {
+              const pc = sc.pieces[el.dataset.k];
+              return { el, pc, z: 0, lab: "", ...pc.st(n) };
+            });
+            // painter's order: nearer floor position drawn last, then higher in a stack
+            const depth = (o) => o.p[0] + o.p[1] + (o.pc.f + o.pc.g) / 2;
+            pos
+              .sort((a, b) => depth(a) - depth(b) || a.z - b.z)
+              .forEach((o) => chs.appendChild(o.el));
+            void sv.offsetWidth;
+            pos.forEach((o, k) => {
+              const f = faces(o.pc.f, o.pc.g, o.h),
+                [X, Y] = P(o.p[0], o.p[1], o.z),
+                t = o.el.querySelector(".sl");
+              o.el.style.setProperty("--dl", k * 15 + "ms");
+              o.el.style.transform = `translate(${X}px,${Y}px)`;
+              [...o.el.children].forEach((c, j) => (c.style.transform = f[j]));
+              o.el.classList.toggle("off", !o.on);
+              for (const c of ["dim", "cut", "seg", "lb", "x"]) o.el.classList.toggle(c, !!o[c]);
+              if (t) t.textContent = o.lab;
+            });
+            const card = sv.querySelector(".svc");
+            card.innerHTML = `<div class="svk"><span>Bước ${n} / ${sc.steps.length}</span><em>${st.tag}</em></div><h3>${st.h}</h3>${st.p}`;
+            card.scrollTop = 0;
+            const nav = sv.querySelector(".svn"),
+              cb = nav.children[sc.at];
+            [...nav.children].forEach((b) => b.removeAttribute("aria-current"));
+            cb.setAttribute("aria-current", "step");
+            nav.scrollLeft =
+              cb.offsetLeft - nav.offsetLeft - (nav.clientWidth - cb.offsetWidth) / 2;
+            sv.querySelector('[data-go="-1"]').disabled = sc.at === 0;
+            sv.querySelector('[data-go="1"]').disabled =
+              sc.at === sc.steps.length - 1;
+          };
+          sv.addEventListener("click", (e) => {
+            const b = e.target.closest("button");
+            if (b) go(b.dataset.i ? +b.dataset.i : sc.at + +b.dataset.go);
+          });
+          sv.addEventListener("keydown", (e) => {
+            const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+            if (!d) return;
+            e.preventDefault();
+            go(sc.at + d);
+          });
+          sv.classList.add("init");
+          go(sc.at);
+          void sv.offsetWidth;
+          sv.classList.remove("init");
+        }
+
+        /* ---------- checklist ---------- */
+        const FLOW = [
+          "Script phát hiện",
+          "Claude liệt kê",
+          "Mình duyệt",
+          "Claude sửa từng cái",
+          "Script xác nhận lại",
+        ];
+        const flowHTML = () =>
+          `<div class="flow">${FLOW.map((t, i) => `<b class="${t.startsWith("Script") ? "fb" : t.startsWith("Mình") ? "fy" : "fp"}">${i + 1}. ${t}</b>`).join("<span>→</span>")}</div>`;
+        const open = new Set();
+        function itemHTML(it) {
+          const ck = S.checked[it.id],
+            note = S.notes[it.id] || "",
+            o = open.has(it.id);
+          return `<li class="item${ck ? " done" : ""}" data-id="${esc(it.id)}"><div class="r"><input type="checkbox" id="cb-${esc(it.id)}"${ck ? " checked" : ""}><label for="cb-${esc(it.id)}">${it.t}</label><span class="when">${ck ? fmt(ck) : ""}</span><button class="ib more${it.h || note ? " has" : ""}" aria-expanded="${o}" title="${it.h ? "Hướng dẫn và ghi chú" : "Ghi chú"}">${o ? "▾" : "▸"}</button></div><div class="body"${o ? "" : " hidden"}>${it.h ? `<div class="hint">${it.h}</div>` : ""}<textarea placeholder="Ghi chú của bạn…">${esc(note)}</textarea></div></li>`;
+        }
+        function secHTML(sec) {
+          return `<section data-sec="${sec.id}"><header><h2>${sec.title}</h2><span class="cnt"></span></header>${sec.intro ? `<p>${sec.intro}</p>` : ""}${sec.pre === "diagram" ? diagramHTML() : ""}<ul>${sec.items.map(itemHTML).join("")}</ul></section>`;
+        }
+        const guideHTML = (t) =>
+          `<table class="gt"><thead><tr><th>STT</th><th>Nguyên tắc</th><th>Chi tiết / prompt mẫu</th></tr></thead><tbody>${t.sections.map((s) => `<tr class="gs"><td colspan="3"><h2>${s.title}</h2>${s.intro ? `<p>${s.intro}</p>` : ""}${s.pre === "flow" ? flowHTML() : ""}</td></tr>` + s.items.map((it) => `<tr><td class="no"></td><td>${it.t}</td><td>${it.h || ""}</td></tr>`).join("")).join("")}</tbody></table>`;
+        const main = document.getElementById("main"),
+          tabsEl = document.getElementById("tabs");
+        let cur = "note";
+        function count(secs) {
+          let d = 0,
+            n = 0;
+          secs.forEach((s) =>
+            s.items.forEach((i) => {
+              n++;
+              if (S.checked[i.id]) d++;
+            }),
+          );
+          return [d, n];
+        }
+        function updateCounts() {
+          tabsEl.innerHTML = TABS.map((t) => {
+            const [d, n] = count(t.sections);
+            return `<a href="#${t.id}"${t.id === cur ? ' aria-current="page"' : ""}>${t.name}${t.guide ? "" : `<small>${d}/${n}</small>`}</a>`;
+          }).join("");
+          const [d, n] = count(
+            TABS.filter((t) => !t.guide).flatMap((t) => t.sections),
+          );
+          document.getElementById("allBar").style.width =
+            (n ? (d / n) * 100 : 0) + "%";
+          document.getElementById("allTxt").textContent =
+            `Tổng: ${d}/${n} mục (${n ? Math.round((d / n) * 100) : 0}%)`;
+          main.querySelectorAll("section .cnt").forEach((c) => {
+            const s = TABS.flatMap((t) => t.sections).find(
+                (x) => x.id === c.closest("section").dataset.sec,
+              ),
+              [a, b] = count([s]);
+            c.textContent = `${a}/${b}`;
+            c.classList.toggle("full", b > 0 && a === b);
+          });
+        }
+        function render() {
+          const t = TABS.find((x) => x.id === cur);
+          document.querySelector(".tools label").style.visibility = t.guide
+            ? "hidden"
+            : "";
+          main.innerHTML =
+            `<p class="intro">${t.intro}</p>` +
+            (t.page
+              ? t.page()
+              : t.guide
+                ? guideHTML(t)
+                : (t.top ? t.top() : "") + t.sections.map(secHTML).join(""));
+          bindDiagram();
+          bindScene();
+          updateCounts();
+        }
+        function route() {
+          const h = location.hash.slice(1);
+          cur = TABS.some((t) => t.id === h) ? h : "note";
+          render();
+        }
+        window.addEventListener("hashchange", route);
+
+        main.addEventListener("change", (e) => {
+          const cb = e.target;
+          if (cb.type !== "checkbox") return;
+          const li = cb.closest(".item"),
+            id = li.dataset.id;
+          if (cb.checked) S.checked[id] = Date.now();
+          else delete S.checked[id];
+          li.classList.toggle("done", cb.checked);
+          li.querySelector(".when").textContent = cb.checked
+            ? fmt(S.checked[id])
+            : "";
+          save();
+          updateCounts();
+        });
+        main.addEventListener("input", (e) => {
+          if (e.target.tagName !== "TEXTAREA" || !e.target.closest(".item"))
+            return;
+          const id = e.target.closest(".item").dataset.id,
+            v = e.target.value;
+          if (v) S.notes[id] = v;
+          else delete S.notes[id];
+          save();
+        });
+        main.addEventListener("click", (e) => {
+          const b = e.target.closest(".ib");
+          if (!b) return;
+          const li = b.closest(".item"),
+            id = li.dataset.id;
+          if (b.classList.contains("more")) {
+            const body = li.querySelector(".body"),
+              o = body.hidden;
+            body.hidden = !o;
+            b.textContent = o ? "▾" : "▸";
+            b.setAttribute("aria-expanded", o);
+            o ? open.add(id) : open.delete(id);
+            if (o) body.querySelector("textarea").focus();
+          }
+        });
+
+        const hd = document.getElementById("hideDone");
+        hd.checked = !!S.hide;
+        document.body.classList.toggle("hide", hd.checked);
+        hd.addEventListener("change", () => {
+          S.hide = hd.checked;
+          document.body.classList.toggle("hide", hd.checked);
+          save();
+        });
+        route();
+      }
+    </script>
+  </body>
+</html>
